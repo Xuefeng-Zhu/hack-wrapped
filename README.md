@@ -63,3 +63,11 @@ Built `57a5b5a` and verified both migrations on the draft database, including `2
 The single copy request used the saved Xuefeng-Zhu wrap from the draft branch and returned HTTP 500 in 0.227 s. Both draft databases retained `fallback` with no recorded AI attempt or error. The saved wrap and both PNG endpoints also returned HTTP 500, so there are no draft screenshots. Netlify denied access to the function logs.
 
 Site SSO was restored for all contexts, and an anonymous request returned HTTP 401. Netlify continued to report account SSO as off after the restore attempts. The published deploy ID stayed the same. All 24 local tests passed.
+
+## Third prod deploy (Dec 7)
+
+Published `e1554d0` in one production deploy. All 24 tests passed, the build succeeded, and Netlify applied `20261207184000_add_ai_copy_attempts` to the production database. [Deploy log](https://app.netlify.com/projects/hack-wrapped/deploys/6b170602240df2af9231dcf4)
+
+The Xuefeng-Zhu wrap POST reused the saved wrap in 2.877 s with `aiStatus: pending`. The saved wrap had no recorded copy attempt and was eligible. The single copy POST returned fallback in 4.117 s and recorded `Error` with no HTTP status after 3.763 s. Both PNG downloads and the mobile results capture succeeded.
+
+Site SSO was restored for all contexts, and anonymous production access returned HTTP 401. Netlify still reported account SSO as off after the restore attempts.
