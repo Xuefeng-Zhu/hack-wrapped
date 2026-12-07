@@ -52,6 +52,7 @@ export function createCopyGenerator(env = process.env): GenerateCopy {
 
   const openai = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: 7_000 });
   return async data => {
+    const started = performance.now();
     try {
       const projects = data.projects.slice(0, 12).map(project => ({
         slug: project.slug,
@@ -81,8 +82,11 @@ export function createCopyGenerator(env = process.env): GenerateCopy {
       }
       return { ...copy, superlatives: ordered.filter(item => item !== undefined), source: 'gateway' };
     } catch (error) {
-      const code = error instanceof OpenAI.APIError ? error.status : undefined;
-      console.warn('AI Gateway copy fell back to deterministic text', { status: code });
+      console.warn('AI Gateway copy fell back to deterministic text', {
+        errorType: error instanceof Error ? error.constructor.name : 'UnknownError',
+        status: error instanceof OpenAI.APIError ? error.status : undefined,
+        elapsedMs: Math.round(performance.now() - started),
+      });
       return { ...deterministicCopy(data), source: 'fallback' };
     }
   };

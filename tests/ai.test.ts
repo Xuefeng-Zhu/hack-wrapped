@@ -1,11 +1,11 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createCopyGenerator } from '../src/server/ai.ts';
 import { summarizePortfolio } from '../src/server/stats.ts';
 import { portfolio, project } from './helpers.ts';
 
-it('makes one structured Gateway call and falls back on mismatched project slugs', async () => {
+it('makes structured Gateway calls and reports why it falls back', async () => {
   const copy = {
     archetype: { name: 'Builder', description: 'You built a project.' },
     superlatives: [{ slug: 'ship', line: 'Most likely to ship.' }],
@@ -20,6 +20,11 @@ it('makes one structured Gateway call and falls back on mismatched project slugs
     let body = '';
     for await (const chunk of request) body += chunk;
     requests.push(JSON.parse(body));
+    if (requests.length === 3) {
+      response.writeHead(429, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ error: { message: 'Rate limit details' } }));
+      return;
+    }
     const output = requests.length === 1 ? copy : { ...copy, superlatives: [{ slug: 'invented', line: 'A project.' }] };
     response.writeHead(200, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify({
@@ -29,6 +34,7 @@ it('makes one structured Gateway call and falls back on mismatched project slugs
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Test server has no port.');
@@ -43,15 +49,22 @@ it('makes one structured Gateway call and falls back on mismatched project slugs
 
     const generate = createCopyGenerator(env);
     expect(await generate(data)).toEqual({ ...copy, source: 'gateway' });
-    expect(await generate(data)).toMatchObject({ superlatives: [{ slug: 'ship' }], source: 'fallback' });
-    expect(paths).toEqual(['/v1/chat/completions', '/v1/chat/completions']);
-    expect(requests).toHaveLength(2);
+    const fallback = await generate(data);
+    expect(fallback).toMatchObject({ superlatives: [{ slug: 'ship' }], source: 'fallback' });
+    expect(await generate(data)).toEqual(fallback);
+    expect(warn.mock.calls).toEqual([
+      ['AI Gateway copy fell back to deterministic text', { errorType: 'Error', status: undefined, elapsedMs: expect.any(Number) }],
+      ['AI Gateway copy fell back to deterministic text', { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number) }],
+    ]);
+    expect(paths).toEqual(Array(3).fill('/v1/chat/completions'));
+    expect(requests).toHaveLength(3);
     expect(requests[0]).toMatchObject({
       model: 'gpt-4.1-mini',
       max_completion_tokens: 1000,
       response_format: { type: 'json_schema', json_schema: { strict: true } },
     });
   } finally {
+    warn.mockRestore();
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });

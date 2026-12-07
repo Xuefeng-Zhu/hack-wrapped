@@ -33,6 +33,31 @@ describe('constellation', () => {
     }
   });
 
+  it.each([
+    { width: 343, height: 461, vertical: true },
+    { width: 612, height: 360, vertical: false },
+    { width: 1192, height: 485, vertical: false },
+  ])('moves a star label away from reserved space in a $width × $height sky', size => {
+    const options = { ...size, projects, year: 2026 };
+    const original = constellation(options);
+    const [firstLabel] = original.labels;
+    const { labels, stars, path } = constellation({ ...options, reservedAreas: [firstLabel] });
+
+    expect(stars.map(({ x, y }) => ({ x, y }))).toEqual(original.stars.map(({ x, y }) => ({ x, y })));
+    expect(path).toBe(original.path);
+    expect(labels.find(label => label.slug === firstLabel.slug)).toBeDefined();
+    for (const label of labels) {
+      expect(
+        label.x >= firstLabel.x + firstLabel.width || label.x + label.width <= firstLabel.x ||
+        label.y >= firstLabel.y + firstLabel.height || label.y + label.height <= firstLabel.y,
+      ).toBe(true);
+      expect(label.x).toBeGreaterThan(0);
+      expect(label.y).toBeGreaterThan(0);
+      expect(label.x + label.width).toBeLessThan(size.width);
+      expect(label.y + label.height).toBeLessThan(size.height);
+    }
+  });
+
   it('sizes prize winners and liked projects and excludes prizes awarded in other years', () => {
     const pastPrize = project('past-prize', '2026-11-01', {
       prizes: ['Past prize'],

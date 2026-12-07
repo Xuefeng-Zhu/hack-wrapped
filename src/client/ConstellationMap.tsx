@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { constellation, MONTHS } from '../constellation.ts';
+import type { Box } from '../constellation.ts';
 import { ConstellationArtwork } from '../ConstellationArtwork.tsx';
 import { CosmicSky } from '../CosmicSky.tsx';
 import { skyStats } from '../wrap-stats.ts';
@@ -24,22 +25,41 @@ export function ConstellationMap({ projects, stats, ai, intro }: Pick<WrapResult
   const [selected, setSelected] = useState(0);
   const buttons = useRef(new Map<number, HTMLButtonElement>());
   const map = useRef<HTMLDivElement>(null);
-  const [{ width, height }, setSize] = useState({ width: 1, height: 1 });
+  const hint = useRef<HTMLSpanElement>(null);
+  const [{ width, height, reservedAreas }, setMapGeometry] = useState<{ width: number; height: number; reservedAreas: Box[] }>({
+    width: 1, height: 1, reservedAreas: [],
+  });
   const favorite = stats.mostLiked?.slug;
 
-  useEffect(() => {
+  const layout = useMemo(() => constellation({ projects, year: stats.year, favorite, width, height, vertical, reservedAreas }),
+    [projects, stats.year, favorite, width, height, vertical, reservedAreas]);
+  const nodes = layout.stars;
+  const hasStars = nodes.length > 0;
+
+  useLayoutEffect(() => {
     const element = map.current;
     if (!element) return;
-    const observer = new ResizeObserver(([{ contentRect }]) => {
-      setSize({ width: Math.max(1, Math.floor(contentRect.width)), height: Math.max(1, Math.floor(contentRect.height)) });
-    });
+    const hintElement = hint.current;
+    const measure = () => {
+      const bounds = element.getBoundingClientRect();
+      const caption = hintElement?.getBoundingClientRect();
+      const clearance = 8;
+      setMapGeometry({
+        width: Math.max(1, Math.floor(bounds.width)),
+        height: Math.max(1, Math.floor(bounds.height)),
+        reservedAreas: caption ? [{
+          x: caption.left - bounds.left - clearance, y: caption.top - bounds.top - clearance,
+          width: caption.width + 2 * clearance, height: caption.height + 2 * clearance,
+        }] : [],
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
+    if (hintElement) observer.observe(hintElement);
     return () => observer.disconnect();
-  }, []);
+  }, [hasStars, vertical]);
 
-  const layout = useMemo(() => constellation({ projects, year: stats.year, favorite, width, height, vertical }),
-    [projects, stats.year, favorite, width, height, vertical]);
-  const nodes = layout.stars;
   const active = nodes[selected];
   const superlative = ai.superlatives.find(item => item.slug === active?.project.slug)?.line;
   const events = active?.project.hackathons.filter(event => !event.submittedAt || Number(event.submittedAt.slice(0, 4)) === stats.year);
@@ -71,8 +91,8 @@ export function ConstellationMap({ projects, stats, ai, intro }: Pick<WrapResult
         <div className="sky-content">
           {intro}
           <figure aria-label="Your constellation" className="constellation-figure">
-            {nodes.length > 0 && <figcaption className="map-heading">
-              Choose a star to explore<span className="sr-only" id="map-help">. Use the arrow keys to move between stars.</span>
+            {hasStars && <figcaption className="map-heading">
+              <span ref={hint}>Choose a star to explore</span><span className="sr-only" id="map-help">. Use the arrow keys to move between stars.</span>
             </figcaption>}
             <div ref={map} className="map">
               {width > 1 && <ConstellationArtwork layout={layout} width={width} height={height} id="result-stars" />}

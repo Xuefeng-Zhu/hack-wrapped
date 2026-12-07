@@ -6,7 +6,7 @@ type SkyProject = Pick<Project, 'submittedAt' | 'slug' | 'title' | 'prizes' | 'l
   hackathons: readonly Pick<Project['hackathons'][number], 'submittedAt' | 'prizes'>[];
 };
 type Point = { x: number; y: number };
-type Box = Point & { width: number; height: number };
+export type Box = Point & { width: number; height: number };
 type SkySize = { width: number; height: number; vertical: boolean };
 type Label = Box & { slug: string; title: string; align: 'left' | 'center' | 'right' };
 
@@ -76,8 +76,8 @@ function traceStars(stars: Point[]) {
 }
 
 export function constellation<T extends SkyProject>({
-  projects, year, favorite, width, height, vertical,
-}: SkySize & { projects: readonly T[]; year: number; favorite?: string }) {
+  projects, year, favorite, width, height, vertical, reservedAreas = [],
+}: SkySize & { projects: readonly T[]; year: number; favorite?: string; reservedAreas?: readonly Box[] }) {
   const yearStart = Date.UTC(year, 0, 1);
   const yearLength = Date.UTC(year + 1, 0, 1) - yearStart;
   const dated = projects.flatMap(project => {
@@ -121,6 +121,7 @@ export function constellation<T extends SkyProject>({
     const clearance = radius + 3 * scale;
     return { x: x - clearance, y: y - clearance, width: 2 * clearance, height: 2 * clearance };
   });
+  obstacles.push(...reservedAreas);
   // Space equally bright names along the trail so a busy stretch can still breathe.
   const remaining = [...stars];
   const labeledTimes: number[] = [];

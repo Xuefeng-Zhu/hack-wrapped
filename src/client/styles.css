@@ -335,6 +335,7 @@ input::placeholder { color: #aaa7bc; opacity: 1; }
   font: italic 500 1.04rem/1 var(--display);
   pointer-events: none;
 }
+.map-heading > span:first-child { display: inline-block; }
 .map { position: relative; height: clamp(360px, 36vw, 485px); }
 .constellation-name { text-shadow: 0 1px 5px #080919, 0 0 11px #0a0b1d; }
 .project-star {
