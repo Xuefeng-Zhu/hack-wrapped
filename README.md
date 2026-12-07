@@ -40,7 +40,7 @@ A scrape already in progress returns `409`. Requests past either quota return `4
 
 - **Functions.** The v2 default export takes a Web `Request` and Netlify `Context`, uses `context.ip`, and returns a Web `Response`. The exported `config.path` maps the API routes. [Netlify Functions API](https://docs.netlify.com/build/functions/api/)
 - **Database.** `@netlify/database` uses `getDatabase()` with Netlify’s injected `NETLIFY_DB_URL`. The adapter uses `pool.query()` and `pool.connect()` for parameterized SQL and transactions. The SQL migration lives under `netlify/database/migrations`. [Netlify Database API](https://docs.netlify.com/build/data-and-storage/netlify-database/api/) · [Migrations](https://docs.netlify.com/build/data-and-storage/netlify-database/migrations/)
-- **AI Gateway.** The OpenAI SDK uses Netlify’s SDK-ready `OPENAI_BASE_URL` and `OPENAI_API_KEY`. It calls `chat.completions.parse()` with `gpt-4.1-mini`, `zodResponseFormat()`, a 20-second timeout, and SDK retries disabled. The app validates the output and verifies that every requested project slug appears once. Gateway errors, refusals, and invalid output leave the deterministic copy in place. [Netlify AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/) · [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat)
+- **AI Gateway.** The OpenAI SDK uses Netlify’s SDK-ready `OPENAI_BASE_URL` and `OPENAI_API_KEY`. It calls `chat.completions.parse()` with `gpt-6-luna` (override with `AI_MODEL`), `zodResponseFormat()`, a 20-second timeout, and SDK retries disabled. The app validates the output and keeps the superlatives whose slugs match a listed project. Gateway errors, refusals, and invalid output leave the deterministic copy in place. [Netlify AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/) · [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat)
 
 Network blocks or markup changes can interrupt live generation. The 40-project cap can undercount either year on large portfolios. The quotas bound generation attempts, while Function time, database use, AI tokens, and traffic draw from the shared credit balance. [Netlify credit usage](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/)
 
@@ -54,7 +54,7 @@ Netlify Database provisioned successfully. The manual draft did not get a databa
 
 The draft requires a Netlify team login. An anonymous request returned HTTP 401 before the app loaded, so the hosted wrap, cache, image endpoints, and screenshots are pending. The local test suite passed all 13 tests, including cache behavior and both PNG dimensions.
 
-The team and site have AI features enabled, and Netlify lists `gpt-4.1-mini` as supported. Netlify documents a published production deploy as a prerequisite for AI Gateway activation on a new site. This site has only the draft. The hosted function's `ai.source` is unverified. [Netlify AI Gateway overview](https://docs.netlify.com/build/ai-gateway/overview/)
+The team and site have AI features enabled, and Netlify lists `gpt-6-luna` as supported. Netlify documents a published production deploy as a prerequisite for AI Gateway activation on a new site. This site has only the draft. The hosted function's `ai.source` is unverified. [Netlify AI Gateway overview](https://docs.netlify.com/build/ai-gateway/overview/)
 
 ## Draft test (Dec 7)
 

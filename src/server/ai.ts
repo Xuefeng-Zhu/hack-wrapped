@@ -67,8 +67,8 @@ export function createCopyGenerator(env = process.env): GenerateCopy | null {
       }));
       const { year, projectCount, hackathonCount, prizeCount, topBuiltWith, soloVsTeam, longestStreakWeeks } = data.stats;
       const result = await openai.chat.completions.parse({
-        model: env.AI_MODEL || 'gpt-4.1-mini',
-        max_completion_tokens: 1000,
+        model: env.AI_MODEL || 'gpt-6-luna',
+        max_completion_tokens: 2500,
         response_format: zodResponseFormat(aiSchema, 'hack_wrapped'),
         messages: [
           {

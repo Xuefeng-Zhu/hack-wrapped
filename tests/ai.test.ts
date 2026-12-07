@@ -59,8 +59,8 @@ it('makes structured Gateway calls and reports why it falls back', async () => {
     expect(paths).toEqual(Array(3).fill('/v1/chat/completions'));
     expect(requests).toHaveLength(3);
     expect(requests[0]).toMatchObject({
-      model: 'gpt-4.1-mini',
-      max_completion_tokens: 1000,
+      model: 'gpt-6-luna',
+      max_completion_tokens: 2500,
       response_format: { type: 'json_schema', json_schema: { strict: true } },
     });
   } finally {
