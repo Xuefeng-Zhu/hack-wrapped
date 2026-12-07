@@ -44,8 +44,10 @@ function deterministicCopy({ projects, stats }: WrapData): Copy {
 export function createCopyGenerator(env = process.env): GenerateCopy {
   // The OpenAI provider URL from Netlify is SDK-ready. Do not let the SDK
   // default to api.openai.com when running outside the Netlify runtime.
-  const { OPENAI_API_KEY: apiKey, OPENAI_BASE_URL: baseURL } = env;
-  if (!apiKey || !baseURL) return async data => ({ ...deterministicCopy(data), source: 'mock' });
+  const { AI_ENABLED: enabled, OPENAI_API_KEY: apiKey, OPENAI_BASE_URL: baseURL } = env;
+  if (enabled === 'false' || !apiKey || !baseURL) {
+    return async data => ({ ...deterministicCopy(data), source: 'mock' });
+  }
 
   const openai = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: 7_000 });
   return async data => {

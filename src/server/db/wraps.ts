@@ -37,7 +37,7 @@ export function wrapRepository(db: Database, settings: {
   dailyLimit?: number;
   ipSalt?: string;
 } = {}) {
-  const { ipLimit = 5, dailyLimit = 100, ipSalt } = settings;
+  const { ipLimit = 5, dailyLimit = 30, ipSalt } = settings;
 
   return {
     async admit(username: string, ip: string, now: Date): Promise<Admission> {

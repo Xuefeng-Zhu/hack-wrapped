@@ -32,11 +32,16 @@ it('makes one structured Gateway call and falls back on mismatched project slugs
   try {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Test server has no port.');
-    const generate = createCopyGenerator({
+    const env = {
       OPENAI_BASE_URL: `http://127.0.0.1:${address.port}/v1`,
       OPENAI_API_KEY: 'test',
-    });
+    };
     const data = summarizePortfolio(portfolio([project('ship', '2026-10-04')]));
+    const disabled = createCopyGenerator({ ...env, AI_ENABLED: 'false' });
+    expect(await disabled(data)).toEqual(await createCopyGenerator({})(data));
+    expect(requests).toHaveLength(0);
+
+    const generate = createCopyGenerator(env);
     expect(await generate(data)).toEqual({ ...copy, source: 'gateway' });
     expect(await generate(data)).toMatchObject({ superlatives: [{ slug: 'ship' }], source: 'fallback' });
     expect(paths).toEqual(['/v1/chat/completions', '/v1/chat/completions']);

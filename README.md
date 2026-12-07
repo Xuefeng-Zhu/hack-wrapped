@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-Vite serves the same request handler used by the Netlify function. It runs the SQL migrations against PGlite and stores the database in `.local/postgres`. Devpost is fetched live. Without both Gateway environment variables, the API uses deterministic mock copy. The test suite uses saved public-page fixtures and an in-memory PGlite database.
+Vite serves the same request handler used by the Netlify function. It runs the SQL migrations against PGlite and stores the database in `.local/postgres`. Devpost is fetched live. AI is enabled by default. Set `AI_ENABLED=false` to use deterministic copy for new wraps without calling the Gateway. The app also uses deterministic copy when either Gateway environment variable is missing. The test suite uses saved public-page fixtures and an in-memory PGlite database.
 
 ## HTTP API
 
@@ -31,7 +31,7 @@ A generation already in progress returns `409`. Requests past the generation quo
 - The scraper follows Devpost profile pagination and scans up to 40 unique software pages sequentially. It reads public submission history and, when needed and time permits, the linked hackathon schedule. Coverage identifies a cap, missing pages and histories, undated projects, and missing hackathon dates.
 - Project timing uses an explicit submission timestamp first, followed by publication activity, creation, and finally a known past hackathon deadline. Public standalone projects use their publication or creation date. The wrap reports how many dates are estimated. Months and Monday-start weeks use the calendar day shown by Devpost. The 2025 comparison uses the same scan and date rules.
 - A fresh wrap is served from its normalized username for 24 hours without a Devpost or Gateway call. After that the scraper checks for changes. An identical content hash reuses its wrap ID and copy. Changed data creates a shareable snapshot. Cached and in-progress requests bypass the generation quota.
-- A short PostgreSQL transaction admits up to five new attempts per IP in a rolling hour and 100 globally in a rolling day. A per-username lease prevents duplicate work across function instances. Failed attempts count against quota. Set `RATE_LIMIT_IP_SALT` on the function to key the stored IP digests, and keep it consistent across instances.
+- A short PostgreSQL transaction admits up to five new attempts per IP in a rolling hour and 30 globally in a rolling day. A per-username lease prevents duplicate work across function instances. Failed attempts count against quota. Set `RATE_LIMIT_IP_SALT` on the function to key the stored IP digests, and keep it consistent across instances.
 - `GET /api/wrap/:id` increments an atomic view counter. PNG requests leave the counter alone. Older wrap IDs retain their original data after a refresh.
 
 ## Netlify integration
