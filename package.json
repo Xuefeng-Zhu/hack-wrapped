@@ -1,0 +1,38 @@
+{
+  "name": "hack-wrapped-2026",
+  "version": "1.0.0",
+  "description": "Devpost year in review for 2026",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@fontsource/roboto": "^5.3.1",
+    "@netlify/database": "^2.0.4",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "cheerio": "^1.2.0",
+    "openai": "^7.71.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "satori": "^0.64.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@netlify/functions": "^6.1.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

@@ -1,0 +1,24 @@
+{
+  "submissions": [
+    {
+      "id": 1298714,
+      "title": "DayCloser",
+      "draft": false,
+      "video_url": "https://www.youtube.com/watch?v=GNiuuLHwJGw",
+      "video_thumbnail_url": "https://img.youtube.com/vi/GNiuuLHwJGw/mqdefault.jpg",
+      "challenge": {
+        "title": "PayPal AI Hackathon",
+        "url": "https://paypalaihackathon.devpost.com/",
+        "state": "closed",
+        "submissions_end_at": "2026-11-12T15:00:00-05:00"
+      },
+      "links": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 5,
+    "total_count": 1,
+    "links_visible": false
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "submissions": [
+    {
+      "id": 1272200,
+      "title": "SecondShow",
+      "draft": false,
+      "video_url": "https://youtu.be/ZtG6Yoh0PTc",
+      "video_thumbnail_url": "https://img.youtube.com/vi/ZtG6Yoh0PTc/mqdefault.jpg",
+      "challenge": {
+        "title": "Nebius x NVIDIA Global AI Hackathon",
+        "url": "https://nebiusglobalaihackathon.devpost.com/",
+        "state": "closed",
+        "submissions_end_at": "2026-10-30T13:00:00-04:00"
+      },
+      "links": null
+    },
+    {
+      "id": 1273845,
+      "title": "SecondShow",
+      "draft": false,
+      "video_url": "https://youtu.be/ZtG6Yoh0PTc",
+      "video_thumbnail_url": "https://img.youtube.com/vi/ZtG6Yoh0PTc/mqdefault.jpg",
+      "challenge": {
+        "title": "Qloo Agentic Hackathon",
+        "url": "https://qloo.devpost.com/",
+        "state": "closed",
+        "submissions_end_at": "2026-10-30T23:45:00-04:00"
+      },
+      "links": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 5,
+    "total_count": 2,
+    "links_visible": false
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "submissions": [
+    {
+      "id": 1005428,
+      "title": "Browser History Audit",
+      "draft": false,
+      "video_url": null,
+      "video_thumbnail_url": null,
+      "challenge": {
+        "title": "Hack for Social Impact x WIT Regatta 2026",
+        "url": "https://hack-for-social-impact-seattle.devpost.com/",
+        "state": "closed",
+        "submissions_end_at": "2026-04-26T19:15:00-04:00"
+      },
+      "links": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 5,
+    "total_count": 1,
+    "links_visible": false
+  }
+}

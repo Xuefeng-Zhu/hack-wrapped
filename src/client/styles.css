@@ -1,0 +1,7 @@
+:root { font-family: system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 48rem; margin: 3rem auto; padding: 0 1rem; }
+label { display: block; margin-bottom: .5rem; }
+.form-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+input, button { font: inherit; padding: .4rem .6rem; }
+pre { overflow: auto; padding: 1rem; background: #f3f3f3; line-height: 1.4; }
