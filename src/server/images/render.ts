@@ -9,15 +9,15 @@ const resolve = createRequire(import.meta.url).resolve;
 let assets: ReturnType<typeof loadAssets> | undefined;
 
 async function loadAssets() {
-  const [wasm, regular, bold] = await Promise.all([
+  const [wasm, regular, display] = await Promise.all([
     readFile(resolve('@resvg/resvg-wasm/index_bg.wasm')),
     readFile(resolve('@fontsource/roboto/files/roboto-latin-400-normal.woff')),
-    readFile(resolve('@fontsource/roboto/files/roboto-latin-700-normal.woff')),
+    readFile(resolve('@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff')),
   ]);
   await initWasm(wasm);
   return [
     { name: 'Roboto', data: regular, weight: 400 as const },
-    { name: 'Roboto', data: bold, weight: 700 as const },
+    { name: 'Cormorant Garamond', data: display, weight: 500 as const },
   ];
 }
 

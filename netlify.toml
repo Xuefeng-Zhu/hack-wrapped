@@ -8,4 +8,4 @@
 [functions.wrap]
   node_bundler = "esbuild"
   external_node_modules = ["@resvg/resvg-wasm", "satori"]
-  included_files = ["node_modules/@resvg/resvg-wasm/index_bg.wasm", "node_modules/@fontsource/roboto/files/roboto-latin-{400,700}-normal.woff", "node_modules/@fontsource/roboto/package.json"]
+  included_files = ["node_modules/@resvg/resvg-wasm/index_bg.wasm", "node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff", "node_modules/@fontsource/roboto/package.json", "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff", "node_modules/@fontsource/cormorant-garamond/package.json"]

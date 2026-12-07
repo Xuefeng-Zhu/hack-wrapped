@@ -1,6 +1,6 @@
 # Hack Wrapped 2026
 
-Enter a public Devpost username to generate a 2026 year in review. The Vite and React shell shows the complete wrap and links to both PNG formats.
+Enter a public Devpost username to generate a 2026 year in review. The wrap plots each dated project in an interactive constellation, then walks through the stats and highlights. Share a saved wrap with its link, or download a social card or story poster.
 
 ## Run locally
 

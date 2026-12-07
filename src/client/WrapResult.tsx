@@ -1,18 +1,116 @@
-import type { readWrap } from './api.ts';
+import { useEffect, useRef } from 'react';
+import type { WrapResultData } from './api.ts';
+import { ConstellationMap, projectUrl, shipDate } from './ConstellationMap.tsx';
+import { ShareSection } from './ShareSection.tsx';
+import { ArchetypeSeal, SkyField, Spark, Star } from './Sky.tsx';
 
-export type WrapResultData = Awaited<ReturnType<typeof readWrap>>;
+const month = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
+const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 });
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+function statsInOrder(stats: WrapResultData['stats']) {
+  const { solo, team, unknown, soloShare } = stats.soloVsTeam;
+  return [
+    { label: 'Projects shipped', value: stats.projectCount },
+    { label: 'Hackathons', value: stats.hackathonCount },
+    { label: 'Prizes won', value: stats.prizeCount, detail: `Across ${plural(stats.winningProjects, 'project')}` },
+    { label: 'Solo share', value: soloShare === null ? '—' : percent.format(soloShare), detail:
+      soloShare === null ? 'No recorded team sizes' : `${solo} solo · ${team} team${unknown ? ` · ${unknown} unknown` : ''}` },
+    { label: 'Busiest month', value: stats.busiestMonth ? month.format(new Date(`${stats.busiestMonth.month}-01T00:00:00Z`)) : '—',
+      detail: stats.busiestMonth ? plural(stats.busiestMonth.count, 'project') : undefined },
+    { label: 'Longest streak', value: stats.longestStreakWeeks, detail: stats.longestStreakWeeks === 1 ? 'week' : 'consecutive weeks' },
+  ];
+}
 
 export function WrapResult({ wrap }: { wrap: WrapResultData }) {
-  const endpoint = `/api/wrap/${wrap.id}`;
+  const { ai, coverage, profile, projects, stats } = wrap;
+  const title = useRef<HTMLHeadingElement>(null);
+  const incomplete = coverage.projectLimitReached || coverage.unavailableProjects.length > 0 || coverage.undatedProjects.length > 0;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    title.current?.focus({ preventScroll: true });
+    document.title = `${profile.name || profile.username} · Hack Wrapped ${stats.year}`;
+    return () => { document.title = 'Hack Wrapped 2026'; };
+  }, [profile.name, profile.username, stats.year]);
+
   return (
-    <section aria-label="Wrap result">
-      <h2>{wrap.username}</h2>
-      <p>
-        <a href={endpoint}>JSON</a>{' · '}
-        <a href={`${endpoint}/og.png`}>Share image</a>{' · '}
-        <a href={`${endpoint}/poster.png`}>Story poster</a>
-      </p>
-      <pre tabIndex={0}>{JSON.stringify(wrap.payload, null, 2)}</pre>
-    </section>
+    <main id="main" className="results" tabIndex={-1}>
+      <section className="result-hero" aria-labelledby="result-title">
+        <div className="result-sky" aria-hidden="true"><SkyField /></div>
+        <div className="result-intro">
+          <div>
+            <p className="eyebrow"><Spark /> @{profile.username}</p>
+            <h1 id="result-title" ref={title} tabIndex={-1}>Your {stats.year} Sky</h1>
+            <p className="result-name">{profile.name || profile.username}’s Devpost year in review</p>
+          </div>
+          <div className="archetype">
+            <ArchetypeSeal />
+            <div>
+              <p className="eyebrow">Your archetype</p>
+              <h2>{ai.archetype.name}</h2>
+              <p>{ai.archetype.description}</p>
+            </div>
+          </div>
+        </div>
+        <ConstellationMap projects={projects} stats={stats} ai={ai} />
+      </section>
+
+      <section className="story-section numbers" aria-labelledby="numbers-heading">
+        <p className="eyebrow"><Spark /> The year in numbers</p>
+        <h2 id="numbers-heading">What you shipped.</h2>
+        <dl className="stats-grid">
+          {statsInOrder(stats).map(({ label, value, detail }) => <div className="stat" key={label}>
+            <dt>{label}</dt><dd>{value}{detail && <small>{detail}</small>}</dd>
+          </div>)}
+        </dl>
+        {stats.topBuiltWith.length > 0 && <div className="top-tags">
+          <h3>Top technologies</h3>
+          <ul className="tag-list">
+            {stats.topBuiltWith.map(({ tag, count }) => <li key={tag}>{tag} <span aria-label={plural(count, 'project')}>{count}</span></li>)}
+          </ul>
+        </div>}
+        {(incomplete || stats.estimatedSubmissionDates > 0) && <p className="coverage-note">
+          {incomplete && 'Some public projects could not be scanned or dated. '}
+          {stats.estimatedSubmissionDates > 0 && `${plural(stats.estimatedSubmissionDates, 'project')} with estimated submission dates.`}
+        </p>}
+      </section>
+
+      {(stats.firstShip || stats.lastShip || stats.mostLiked) && (
+        <section className="story-section highlights" aria-labelledby="highlights-heading">
+          <p className="eyebrow"><Spark /> Project highlights</p>
+          <h2 id="highlights-heading">The stars that stood out.</h2>
+          <div className="highlight-grid">
+            {([
+              ['First ship', stats.firstShip],
+              ['Last ship', stats.lastShip],
+              ['Most liked', stats.mostLiked],
+            ] satisfies [string, typeof stats.firstShip | typeof stats.mostLiked][]).map(([label, project]) => project && (
+              <article className="highlight" key={label}>
+                <Star />
+                <p className="eyebrow">{label}</p>
+                <h3><a href={projectUrl(project.slug)}>{project.title} <span aria-hidden="true">↗</span></a></h3>
+                <p>{'likes' in project ? plural(project.likes, 'like') : shipDate(project.submittedAt)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="story-section letter" aria-labelledby="letter-heading">
+        <SkyField />
+        <div className="letter-content">
+          <Spark className="section-spark" />
+          <h2 id="letter-heading">A note on your {stats.year}.</h2>
+          <p className="letter-greeting">Dear {profile.name || profile.username},</p>
+          <p className="letter-quote">{ai.yearInOneSentence}</p>
+          <ol className="letter-chapters" aria-label="Chapters of your year">{ai.chapters.map((chapter, index) =>
+            <li key={index}><span>{['I', 'II', 'III'][index]}</span>{chapter}</li>)}</ol>
+          <p className="letter-signoff">Hack Wrapped{ai.source === 'gateway' && ' · Written with AI'}</p>
+        </div>
+      </section>
+
+      <ShareSection id={wrap.id} username={profile.username} />
+    </main>
   );
 }

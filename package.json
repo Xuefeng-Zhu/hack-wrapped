@@ -13,6 +13,7 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
     "@fontsource/roboto": "^5.3.1",
     "@netlify/database": "^2.0.4",
     "@resvg/resvg-wasm": "^2.6.2",
