@@ -28,7 +28,7 @@ A generation already in progress returns `409`. Requests past the generation quo
 
 ## Pipeline
 
-- The scraper follows Devpost profile pagination and scans up to 40 unique software pages sequentially. It reads public submission history and, when needed and time permits, the linked hackathon schedule. Coverage identifies a cap, missing pages and histories, undated projects, and missing hackathon dates.
+- The scraper follows Devpost profile pagination and scans up to 40 unique software pages in batches of four, with spaced request starts. It reads public submission history and, when time permits, linked hackathon schedules. When the scan runs out of time, coverage lists the projects and histories it could not finish.
 - Project timing uses an explicit submission timestamp first, followed by publication activity, creation, and finally a known past hackathon deadline. Public standalone projects use their publication or creation date. The wrap reports how many dates are estimated. Months and Monday-start weeks use the calendar day shown by Devpost. The 2025 comparison uses the same scan and date rules.
 - A fresh wrap is served from its normalized username for 24 hours without a Devpost or Gateway call. After that the scraper checks for changes. An identical content hash reuses its wrap ID and copy. Changed data creates a shareable snapshot. Cached and in-progress requests bypass the generation quota.
 - A short PostgreSQL transaction admits up to five new attempts per IP in a rolling hour and 30 globally in a rolling day. A per-username lease prevents duplicate work across function instances. Failed attempts count against quota. Set `RATE_LIMIT_IP_SALT` on the function to key the stored IP digests, and keep it consistent across instances.

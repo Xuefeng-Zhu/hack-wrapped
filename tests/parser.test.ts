@@ -77,9 +77,10 @@ describe('Devpost parser', () => {
     });
   });
 
-  it('walks pages sequentially, caps software fetches at 40 and labels the coverage', async () => {
+  it('walks profile pages before scanning up to 40 projects in groups of four', async () => {
     const requested: string[] = [];
     let active = 0;
+    let peak = 0;
     const profile = (start: number, count: number, next = '') => `
       <h1 id="portfolio-user-name">Builder <small>(builder)</small></h1>
       <div id="software-entries">${Array.from({ length: count }, (_, i) =>
@@ -89,7 +90,7 @@ describe('Devpost parser', () => {
     const fetcher: typeof fetch = async (request, init) => {
       const url = new URL(String(request));
       active++;
-      expect(active).toBe(1);
+      peak = Math.max(peak, active);
       expect(new Headers(init?.headers).get('user-agent')).toContain('HackWrapped2026');
       requested.push(url.pathname + url.search);
       await Promise.resolve();
@@ -104,6 +105,35 @@ describe('Devpost parser', () => {
     const data = await scrapePortfolio('builder', { fetcher, delayMs: 0, now });
     expect(requested.slice(0, 2)).toEqual(['/builder', '/builder?page=2']);
     expect(requested).toHaveLength(42);
+    expect(peak).toBe(4);
     expect(data.coverage).toMatchObject({ projectsDiscovered: 46, projectsScanned: 40, projectLimitReached: true });
+  });
+
+  it('keeps completed projects and reports outstanding projects when the scan reaches its deadline', async () => {
+    const profile = `
+      <h1 id="portfolio-user-name">Builder <small>(builder)</small></h1>
+      <div id="software-entries">${Array.from({ length: 6 }, (_, i) =>
+        `<a href="/software/project-${i}" class="link-to-software"></a>`).join('')}</div>
+    `;
+    const fetcher: typeof fetch = async (request, init) => {
+      const { pathname } = new URL(String(request));
+      if (pathname === '/builder') return new Response(profile);
+      if (pathname === '/software/project-0') return new Response(fixture('project-everedu.html'));
+      const signal = init?.signal;
+      if (!signal) throw new Error('Expected a timeout signal for project fetches');
+      signal.throwIfAborted();
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    };
+
+    const data = await scrapePortfolio('builder', { fetcher, delayMs: 0, now, projectBudgetMs: 120 });
+    expect(data.projects.map(project => project.slug)).toEqual(['project-0']);
+    expect(data.coverage).toMatchObject({
+      projectsDiscovered: 6,
+      projectsScanned: 1,
+      projectLimitReached: false,
+      unavailableProjects: ['project-1', 'project-2', 'project-3', 'project-4', 'project-5'],
+    });
   });
 });

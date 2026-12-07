@@ -7,21 +7,25 @@ import type { ProjectLink } from './parse.ts';
 
 const MAX_PROJECTS = 40;
 const MAX_HISTORY_PAGES = 8;
+const PROJECT_BATCH_SIZE = 4;
 const USER_AGENT = 'Mozilla/5.0 (compatible; HackWrapped2026/1.0; public Devpost year-in-review)';
 
 export async function scrapePortfolio(
   username: string,
-  options: { fetcher?: typeof fetch; delayMs?: number; now?: Date } = {},
+  options: { fetcher?: typeof fetch; delayMs?: number; now?: Date; projectBudgetMs?: number } = {},
 ): Promise<Portfolio> {
-  const { fetcher = fetch, delayMs = 200, now = new Date() } = options;
-  const coreBudget = AbortSignal.timeout(43_000);
-  const fullBudget = AbortSignal.timeout(46_000);
-  let requested = false;
+  const { fetcher = fetch, delayMs = 200, now = new Date(), projectBudgetMs = 16_000 } = options;
+  // Leave time for the Gateway call and database writes within the hosted request window.
+  const coreBudget = AbortSignal.timeout(projectBudgetMs);
+  const fullBudget = AbortSignal.timeout(projectBudgetMs + 3_000);
+  let nextRequestAt = 0;
 
   async function get(path: string, budget = coreBudget) {
     try {
-      if (requested) await delay(delayMs, undefined, { signal: budget });
-      requested = true;
+      const currentTime = performance.now();
+      const wait = Math.max(0, nextRequestAt - currentTime);
+      nextRequestAt = currentTime + wait + delayMs;
+      if (wait > 0) await delay(wait, undefined, { signal: budget });
       let url = new URL(path, DEVPOST);
       const signal = AbortSignal.any([budget, AbortSignal.timeout(3500)]);
       for (let redirects = 0; redirects <= 2; redirects++) {
@@ -52,6 +56,7 @@ export async function scrapePortfolio(
         return await response.text();
       }
     } catch (error) {
+      if (budget.aborted) throw budget.reason;
       if (error instanceof ApiError) throw error;
       console.warn('Devpost request interrupted', { path, reason: error instanceof Error ? error.name : undefined });
     }
@@ -99,16 +104,30 @@ export async function scrapePortfolio(
       }
       if (page !== null) unavailableHistories.push(link.slug);
     } catch (error) {
-      if (coreBudget.aborted || (error instanceof ApiError && error.status === 503)) throw error;
+      if (error instanceof ApiError && error.status === 503) throw error;
       unavailableHistories.push(link.slug);
     }
     return mergeHistory(project, events, now);
   }
 
-  for (const link of [...links.values()].slice(0, MAX_PROJECTS)) {
-    const project = await readProject(link);
-    if (project) projects.push(project);
-    else unavailableProjects.push(link.slug);
+  const selected = [...links.values()].slice(0, MAX_PROJECTS);
+  for (let start = 0; start < selected.length; start += PROJECT_BATCH_SIZE) {
+    if (coreBudget.aborted) {
+      unavailableProjects.push(...selected.slice(start).map(link => link.slug));
+      break;
+    }
+
+    const batch = selected.slice(start, start + PROJECT_BATCH_SIZE);
+    const results = await Promise.allSettled(batch.map(readProject));
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'rejected' && result.reason !== coreBudget.reason) throw result.reason;
+      if (result.status === 'fulfilled' && result.value) projects.push(result.value);
+      else unavailableProjects.push(batch[index].slug);
+    }
+  }
+
+  if (coreBudget.aborted && selected.length && !projects.length) {
+    throw new ApiError(503, 'Devpost did not return project details in time. Try again shortly.');
   }
 
   // The challenge landing page exposes start dates that submission history omits.
