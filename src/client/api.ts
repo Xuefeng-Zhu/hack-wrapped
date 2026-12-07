@@ -4,6 +4,13 @@ const text = z.string();
 const count = z.number();
 const ranked = { slug: text, title: text };
 const ship = z.nullable(z.object({ ...ranked, submittedAt: text }));
+const copySchema = z.object({
+  archetype: z.object({ name: text, description: text }),
+  yearInOneSentence: text, chapters: z.array(text),
+  superlatives: z.array(z.object({ slug: text, line: text })),
+  source: z.enum(['gateway', 'mock', 'fallback']),
+});
+const wrapCopyStatus = z.enum(['pending', 'ready']);
 const wrapSchema = z.object({
   id: z.uuid(),
   profile: z.object({ username: text, name: text }),
@@ -23,12 +30,8 @@ const wrapSchema = z.object({
   coverage: z.object({
     projectLimitReached: z.boolean(), unavailableProjects: z.array(text), undatedProjects: z.array(text),
   }),
-  ai: z.object({
-    archetype: z.object({ name: text, description: text }),
-    yearInOneSentence: text, chapters: z.array(text),
-    superlatives: z.array(z.object({ slug: text, line: text })),
-    source: z.enum(['gateway', 'mock', 'fallback']),
-  }),
+  ai: copySchema,
+  aiStatus: wrapCopyStatus,
 });
 
 export type WrapResultData = z.infer<typeof wrapSchema>;
@@ -54,14 +57,21 @@ export async function generateWrap(username: string, signal: AbortSignal) {
     body: JSON.stringify({ username }),
     signal,
   });
-  const parsed = z.object({ id: z.uuid() }).safeParse(await json(response));
+  const parsed = z.object({ id: z.uuid(), aiStatus: wrapCopyStatus }).safeParse(await json(response));
   if (!parsed.success) throw new Error('The server returned an invalid wrap ID.');
-  return parsed.data.id;
+  return parsed.data;
 }
 
 export async function readWrap(id: string, signal: AbortSignal) {
   const response = await fetch(`/api/wrap/${encodeURIComponent(id)}`, { signal });
   const parsed = wrapSchema.safeParse(await json(response));
   if (!parsed.success) throw new Error('The server returned an incomplete wrap.');
+  return parsed.data;
+}
+
+export async function requestWrapCopy(id: string, signal: AbortSignal) {
+  const response = await fetch(`/api/wrap/${encodeURIComponent(id)}/copy`, { method: 'POST', signal });
+  const parsed = z.object({ ai: copySchema, aiStatus: z.enum(['pending', 'ready', 'fallback']) }).safeParse(await json(response));
+  if (!parsed.success) throw new Error('The server returned invalid wrap copy.');
   return parsed.data;
 }

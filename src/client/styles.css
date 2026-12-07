@@ -324,6 +324,8 @@ input::placeholder { color: #aaa7bc; opacity: 1; }
 .archetype .eyebrow { color: #dfbe8f; font-size: .63rem; }
 .archetype h2 { margin-top: 4px; color: #f4d9ab; font: 500 clamp(1.7rem, 3.2vw, 2.45rem)/.98 var(--display); }
 .archetype p:not(.eyebrow) { max-width: 31ch; margin-top: 7px; color: #d8cad1; font-size: .82rem; line-height: 1.4; }
+.copy-updated { animation: copy-fade-in 320ms ease-out; }
+@keyframes copy-fade-in { from { opacity: .55; } to { opacity: 1; } }
 
 .constellation-figure { position: relative; }
 .map-heading {

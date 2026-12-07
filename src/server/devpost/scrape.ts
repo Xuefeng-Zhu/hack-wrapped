@@ -15,7 +15,7 @@ export async function scrapePortfolio(
   options: { fetcher?: typeof fetch; delayMs?: number; now?: Date; projectBudgetMs?: number } = {},
 ): Promise<Portfolio> {
   const { fetcher = fetch, delayMs = 200, now = new Date(), projectBudgetMs = 16_000 } = options;
-  // Leave time for the Gateway call and database writes within the hosted request window.
+  // Leave time to save the wrap within the hosted request window.
   const coreBudget = AbortSignal.timeout(projectBudgetMs);
   const fullBudget = AbortSignal.timeout(projectBudgetMs + 3_000);
   let nextRequestAt = 0;

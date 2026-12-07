@@ -21,6 +21,6 @@ export default function handler(request: Request, context: Context) {
 }
 
 export const config: Config = {
-  path: ['/api/wrap', '/api/wrap/:id', '/api/wrap/:id/og.png', '/api/wrap/:id/poster.png'],
+  path: ['/api/wrap', '/api/wrap/:id', '/api/wrap/:id/copy', '/api/wrap/:id/og.png', '/api/wrap/:id/poster.png'],
   method: ['GET', 'POST'],
 };

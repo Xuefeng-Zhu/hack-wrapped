@@ -6,7 +6,7 @@ const formats = [
   { slug: 'poster', label: 'Story poster', width: 1080, height: 1920 },
 ];
 
-export function ShareSection({ id, username }: { id: string; username: string }) {
+export function ShareSection({ id, username, copyVersion }: { id: string; username: string; copyVersion: string }) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [failed, setFailed] = useState<string[]>([]);
   const manualLink = useRef<HTMLInputElement>(null);
@@ -41,14 +41,14 @@ export function ShareSection({ id, username }: { id: string; username: string })
       </div>
       <div className="share-previews">
         {formats.map(({ slug, label, width, height }) => {
-          const url = `/api/wrap/${id}/${slug}.png`;
+          const url = `/api/wrap/${id}/${slug}.png?copy=${encodeURIComponent(copyVersion)}`;
           return (
             <figure className={`share-preview share-preview--${slug}`} key={slug}>
               <div className="share-image" style={{ aspectRatio: `${width} / ${height}` }}>
-                {failed.includes(slug)
+                {failed.includes(url)
                   ? <p>Preview unavailable</p>
-                  : <img src={url} alt={`${label} of @${username}’s 2026 constellation`} width={width} height={height}
-                      loading="lazy" decoding="async" onError={() => setFailed(previous => [...previous, slug])} />}
+                  : <img key={url} src={url} alt={`${label} of @${username}’s 2026 constellation`} width={width} height={height}
+                      loading="lazy" decoding="async" onError={() => setFailed(previous => [...previous, url])} />}
               </div>
               <figcaption>
                 <div><strong>{label}</strong><span>{width} × {height}</span></div>

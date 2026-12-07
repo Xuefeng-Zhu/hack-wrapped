@@ -14,12 +14,16 @@ const aiSchema = z.strictObject({
 
 type Copy = z.infer<typeof aiSchema>;
 export type WrapCopy = Copy & { source: 'gateway' | 'mock' | 'fallback' };
-export type GenerateCopy = (data: WrapData) => Promise<WrapCopy>;
+type GatewayCopy = Copy & { source: 'gateway' };
+export type CopyError = { errorType: string; status: number | null; elapsedMs: number };
+export type CopyGeneration = { kind: 'generated'; ai: GatewayCopy } | { kind: 'failed'; error: CopyError };
+export type GenerateCopy = (data: WrapData) => Promise<CopyGeneration>;
 
-function deterministicCopy({ projects, stats }: WrapData): Copy {
+export function deterministicCopy({ projects, stats }: WrapData): WrapCopy {
   const count = stats.projectCount;
   const topTag = stats.topBuiltWith[0]?.tag;
   return {
+    source: 'fallback',
     archetype: count === 0
       ? { name: 'The Observer', description: 'Your public Devpost portfolio had no recorded ships this year.' }
       : stats.soloVsTeam.team > stats.soloVsTeam.solo
@@ -42,15 +46,13 @@ function deterministicCopy({ projects, stats }: WrapData): Copy {
   };
 }
 
-export function createCopyGenerator(env = process.env): GenerateCopy {
+export function createCopyGenerator(env = process.env): GenerateCopy | null {
   // The OpenAI provider URL from Netlify is SDK-ready. Do not let the SDK
   // default to api.openai.com when running outside the Netlify runtime.
   const { AI_ENABLED: enabled, OPENAI_API_KEY: apiKey, OPENAI_BASE_URL: baseURL } = env;
-  if (enabled === 'false' || !apiKey || !baseURL) {
-    return async data => ({ ...deterministicCopy(data), source: 'mock' });
-  }
+  if (enabled === 'false' || !apiKey || !baseURL) return null;
 
-  const openai = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: 7_000 });
+  const openai = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: 20_000 });
   return async data => {
     const started = performance.now();
     try {
@@ -80,14 +82,15 @@ export function createCopyGenerator(env = process.env): GenerateCopy {
       if (copy.superlatives.length !== projects.length || ordered.some(item => !item)) {
         throw new Error('Unexpected project slugs in generated copy.');
       }
-      return { ...copy, superlatives: ordered.filter(item => item !== undefined), source: 'gateway' };
+      return { kind: 'generated', ai: { ...copy, superlatives: ordered.filter(item => item !== undefined), source: 'gateway' } };
     } catch (error) {
-      console.warn('AI Gateway copy fell back to deterministic text', {
+      const details = {
         errorType: error instanceof Error ? error.constructor.name : 'UnknownError',
-        status: error instanceof OpenAI.APIError ? error.status : undefined,
+        status: error instanceof OpenAI.APIError ? error.status ?? null : null,
         elapsedMs: Math.round(performance.now() - started),
-      });
-      return { ...deterministicCopy(data), source: 'fallback' };
+      };
+      console.warn('AI Gateway copy fell back to deterministic text', details);
+      return { kind: 'failed', error: details };
     }
   };
 }

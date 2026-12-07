@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArchetypeSeal } from '../CelestialMarks.tsx';
-import { plural } from '../wrap-stats.ts';
+import { countLabel, plural } from '../wrap-stats.ts';
 import type { WrapResultData } from './api.ts';
 import { ConstellationMap, projectUrl, shipDate } from './ConstellationMap.tsx';
 import { ShareSection } from './ShareSection.tsx';
@@ -14,7 +14,7 @@ function statsInOrder(stats: WrapResultData['stats']) {
   return [
     { label: stats.projectCount === 1 ? 'Project shipped' : 'Projects shipped', value: stats.projectCount },
     { label: stats.hackathonCount === 1 ? 'Hackathon' : 'Hackathons', value: stats.hackathonCount },
-    { label: stats.prizeCount === 1 ? 'Trophy won' : 'Trophies won', value: stats.prizeCount, detail: `Across ${plural(stats.winningProjects, 'project')}` },
+    { label: countLabel(stats.prizeCount, 'Trophy won', 'Trophies won'), value: stats.prizeCount, detail: `Across ${plural(stats.winningProjects, 'project')}` },
     { label: 'Solo share', value: soloShare === null ? '—' : percent.format(soloShare), detail:
       soloShare === null ? 'No recorded team sizes' : `${solo} solo · ${team} on a team${unknown ? ` · ${unknown} unknown` : ''}` },
     { label: 'Busiest month', value: stats.busiestMonth ? month.format(new Date(`${stats.busiestMonth.month}-01T00:00:00Z`)) : '—',
@@ -23,10 +23,11 @@ function statsInOrder(stats: WrapResultData['stats']) {
   ];
 }
 
-export function WrapResult({ wrap }: { wrap: WrapResultData }) {
+export function WrapResult({ wrap, copyUpdated }: { wrap: WrapResultData; copyUpdated?: boolean }) {
   const { ai, coverage, profile, projects, stats } = wrap;
   const title = useRef<HTMLHeadingElement>(null);
   const incomplete = coverage.projectLimitReached || coverage.unavailableProjects.length > 0 || coverage.undatedProjects.length > 0;
+  const copyFade = copyUpdated ? ' copy-updated' : '';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -45,7 +46,7 @@ export function WrapResult({ wrap }: { wrap: WrapResultData }) {
               <h1 id="result-title" ref={title} tabIndex={-1}>Your {stats.year} Sky</h1>
               <p className="result-name">{profile.name || profile.username}’s Devpost year in review</p>
             </div>
-            <div className="archetype">
+            <div className={`archetype${copyFade}`}>
               <ArchetypeSeal name={ai.archetype.name} size={96} className="archetype-seal" />
               <div>
                 <p className="eyebrow">Your archetype</p>
@@ -104,14 +105,14 @@ export function WrapResult({ wrap }: { wrap: WrapResultData }) {
           <Spark className="section-spark" />
           <h2 id="letter-heading">A note on your {stats.year}.</h2>
           <p className="letter-greeting">Dear {profile.name || profile.username},</p>
-          <p className="letter-quote">{ai.yearInOneSentence}</p>
-          <ol className="letter-chapters" aria-label="Chapters of your year">{ai.chapters.map((chapter, index) =>
+          <p className={`letter-quote${copyFade}`}>{ai.yearInOneSentence}</p>
+          <ol className={`letter-chapters${copyFade}`} aria-label="Chapters of your year">{ai.chapters.map((chapter, index) =>
             <li key={index}><span>{['I', 'II', 'III'][index]}</span>{chapter}</li>)}</ol>
-          <p className="letter-signoff">Hack Wrapped{ai.source === 'gateway' && ' · Written with AI'}</p>
+          <p className={`letter-signoff${copyFade}`}>Hack Wrapped{ai.source === 'gateway' && ' · Written with AI'}</p>
         </div>
       </section>
 
-      <ShareSection id={wrap.id} username={profile.username} />
+      <ShareSection id={wrap.id} username={profile.username} copyVersion={ai.source} />
     </main>
   );
 }

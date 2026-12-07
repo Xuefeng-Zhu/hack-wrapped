@@ -43,17 +43,17 @@ it('makes structured Gateway calls and reports why it falls back', async () => {
       OPENAI_API_KEY: 'test',
     };
     const data = summarizePortfolio(portfolio([project('ship', '2026-10-04')]));
-    const disabled = createCopyGenerator({ ...env, AI_ENABLED: 'false' });
-    expect(await disabled(data)).toEqual(await createCopyGenerator({})(data));
+    expect(createCopyGenerator({ ...env, AI_ENABLED: 'false' })).toBeNull();
+    expect(createCopyGenerator({})).toBeNull();
     expect(requests).toHaveLength(0);
 
     const generate = createCopyGenerator(env);
-    expect(await generate(data)).toEqual({ ...copy, source: 'gateway' });
-    const fallback = await generate(data);
-    expect(fallback).toMatchObject({ superlatives: [{ slug: 'ship' }], source: 'fallback' });
-    expect(await generate(data)).toEqual(fallback);
+    if (!generate) throw new Error('Local Gateway configuration is missing.');
+    expect(await generate(data)).toEqual({ kind: 'generated', ai: { ...copy, source: 'gateway' } });
+    expect(await generate(data)).toEqual({ kind: 'failed', error: { errorType: 'Error', status: null, elapsedMs: expect.any(Number) } });
+    expect(await generate(data)).toEqual({ kind: 'failed', error: { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number) } });
     expect(warn.mock.calls).toEqual([
-      ['AI Gateway copy fell back to deterministic text', { errorType: 'Error', status: undefined, elapsedMs: expect.any(Number) }],
+      ['AI Gateway copy fell back to deterministic text', { errorType: 'Error', status: null, elapsedMs: expect.any(Number) }],
       ['AI Gateway copy fell back to deterministic text', { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number) }],
     ]);
     expect(paths).toEqual(Array(3).fill('/v1/chat/completions'));

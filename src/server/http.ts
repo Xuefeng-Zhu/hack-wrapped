@@ -5,7 +5,7 @@ import { renderWrapImage } from './images/render.ts';
 import type { WrapService } from './service.ts';
 
 const usernameBody = z.strictObject({ username: z.string().trim().regex(usernamePattern) });
-const wrapPath = /^\/api\/wrap\/([^/]+)(?:\/(og|poster)\.png)?$/;
+const wrapPath = /^\/api\/wrap\/([^/]+)(?:\/(copy|og\.png|poster\.png))?$/;
 const uuid = z.uuidv4();
 
 async function readBody(request: Request): Promise<unknown> {
@@ -54,15 +54,30 @@ export async function handleWrapRequest(request: Request, ip: string, getService
     const match = pathname.match(wrapPath);
     const id = uuid.safeParse(match?.[1]);
     if (!id.success) throw new ApiError(404, 'Wrap not found.');
+    const resource = match?.[2];
+    if (resource === 'copy') {
+      if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405, { Allow: 'POST' });
+      const result = await (await getService()).copy(id.data);
+      return json(result, result.aiStatus === 'pending' ? 202 : 200);
+    }
+
     if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
-    const format = match?.[2];
-    const wrap = await (await getService()).get(id.data, !format);
+    const wrap = await (await getService()).get(id.data, !resource);
     if (!wrap) throw new ApiError(404, 'Wrap not found.');
 
-    if (format === 'og' || format === 'poster') {
-      return new Response(await renderWrapImage(wrap, format), {
-        headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' },
-      });
+    if (resource === 'og.png' || resource === 'poster.png') {
+      const format = resource === 'og.png' ? 'og' : 'poster';
+      const version = `"v1-${wrap.id}-${format}-${wrap.ai.source}"`;
+      const headers = {
+        'Content-Type': 'image/png',
+        'Cache-Control': wrap.aiStatus === 'ready' ? 'public, max-age=3600' : 'public, no-cache',
+        ETag: `W/${version}`,
+      };
+      const validators = request.headers.get('If-None-Match')?.split(',');
+      if (validators?.some(tag => tag.trim() === '*' || tag.trim().replace(/^W\//, '') === version)) {
+        return new Response(null, { status: 304, headers });
+      }
+      return new Response(await renderWrapImage(wrap, format), { headers });
     }
     return json(wrap);
   } catch (error) {

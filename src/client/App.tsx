@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { generateWrap, readWrap, WrapRequestError } from './api.ts';
+import { generateWrap, readWrap, requestWrapCopy, WrapRequestError } from './api.ts';
 import type { WrapResultData } from './api.ts';
 import { PreviewSky, Spark } from './Sky.tsx';
 import { WrapResult } from './WrapResult.tsx';
@@ -9,7 +9,7 @@ type Status =
   | { kind: 'idle' }
   | { kind: 'pending'; username: string | null }
   | { kind: 'error'; title: string; message: string }
-  | { kind: 'ready'; wrap: WrapResultData };
+  | { kind: 'ready'; wrap: WrapResultData; copyUpdated?: boolean };
 
 const demoUsername = 'Xuefeng-Zhu';
 const savedId = () => new URLSearchParams(window.location.search).get('wrap');
@@ -93,7 +93,7 @@ export function App() {
     pending.current = controller;
     setStatus({ kind: 'pending', username: requestedUsername });
     try {
-      const id = await generateWrap(requestedUsername, controller.signal);
+      const { id, aiStatus } = await generateWrap(requestedUsername, controller.signal);
       const wrap = await readWrap(id, controller.signal);
       if (controller.signal.aborted) return;
       const url = new URL(window.location.href);
@@ -102,6 +102,13 @@ export function App() {
       if (savedId()) window.history.replaceState(null, '', url);
       else window.history.pushState(null, '', url);
       setStatus({ kind: 'ready', wrap });
+
+      if (aiStatus === 'pending' && wrap.aiStatus === 'pending') {
+        const copy = await requestWrapCopy(id, controller.signal).catch(() => null);
+        if (!controller.signal.aborted && copy?.aiStatus === 'ready') {
+          setStatus({ kind: 'ready', wrap: { ...wrap, ai: copy.ai, aiStatus: 'ready' }, copyUpdated: true });
+        }
+      }
     } catch (error) {
       if (!controller.signal.aborted) setStatus(requestFailure(error, false));
     } finally {
@@ -124,7 +131,7 @@ export function App() {
           : <span className="header-note">Devpost year in review</span>}
       </header>
 
-      {status.kind === 'ready' ? <WrapResult key={status.wrap.id} wrap={status.wrap} /> : (
+      {status.kind === 'ready' ? <WrapResult key={status.wrap.id} wrap={status.wrap} copyUpdated={status.copyUpdated} /> : (
         <main id="main" className="landing" tabIndex={-1}>
           {status.kind === 'pending' ? (
             <section className="landing-copy loading-copy" role="status" aria-live="polite">
