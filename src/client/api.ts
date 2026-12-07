@@ -18,6 +18,8 @@ const wrapSchema = z.object({
     ...ranked, tagline: z.nullable(text), submittedAt: text,
     builtWith: z.array(text), prizes: z.array(text), teamSize: z.nullable(count), likes: z.nullable(count),
     hackathons: z.array(z.object({ name: text, submittedAt: z.nullable(text), prizes: z.array(text) })),
+    gallery: z.optional(z.array(z.object({ thumbnail: text, full: text, alt: z.nullable(text) }))),
+    videoUrl: z.optional(z.nullable(text)),
   })),
   stats: z.object({
     year: count, projectCount: count, hackathonCount: count, prizeCount: count, winningProjects: count,

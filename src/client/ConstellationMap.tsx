@@ -128,6 +128,21 @@ export function ConstellationMap({ projects, stats, ai, intro }: Pick<WrapResult
             <h3><a href={projectUrl(active.project.slug)}>{active.project.title} <span aria-hidden="true">↗</span></a></h3>
             {active.project.tagline && <p>{active.project.tagline}</p>}
             {superlative && <p className="star-superlative">{superlative}</p>}
+            {(!!active.project.gallery?.length || active.project.videoUrl) && <div className="star-gallery">
+              {!!active.project.gallery?.length && <ul aria-label={`${active.project.title} gallery`}>
+                {active.project.gallery.map((image, index) => <li key={image.thumbnail}>
+                  <a href={image.full} target="_blank" rel="noopener noreferrer"
+                    aria-label={`Open ${image.alt ?? `${active.project.title} screenshot ${index + 1}`} in a new tab`}>
+                    <img src={image.thumbnail} alt={image.alt ?? `${active.project.title} screenshot ${index + 1}`}
+                      loading="lazy" decoding="async" referrerPolicy="no-referrer"
+                      onError={event => { event.currentTarget.closest('li')?.setAttribute('hidden', ''); }} />
+                  </a>
+                </li>)}
+              </ul>}
+              {active.project.videoUrl && <a className="star-video" href={active.project.videoUrl} target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">▶</span> Watch the demo
+              </a>}
+            </div>}
             {!!active.project.builtWith.length && <ul className="tag-list" aria-label="Built with">
               {active.project.builtWith.map(tag => <li key={tag}>{tag}</li>)}
             </ul>}

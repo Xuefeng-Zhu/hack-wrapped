@@ -31,6 +31,14 @@ export interface Project {
   teamSize: number | null;
   submittedAt: string | null;
   dateSource: 'submission' | 'publication' | 'creation' | 'deadline' | null;
+  gallery?: GalleryImage[];
+  videoUrl?: string | null;
+}
+
+export interface GalleryImage {
+  thumbnail: string;
+  full: string;
+  alt: string | null;
 }
 
 export interface Portfolio {

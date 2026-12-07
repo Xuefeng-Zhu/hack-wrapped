@@ -1,6 +1,6 @@
 import { load } from 'cheerio';
 import { z } from 'zod';
-import type { Hackathon, Profile, Project } from '../../model.ts';
+import type { GalleryImage, Hackathon, Profile, Project } from '../../model.ts';
 
 export const DEVPOST = 'https://devpost.com';
 export const usernamePattern = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
@@ -36,6 +36,26 @@ function userFromUrl(href?: string | null) {
   const url = httpsUrl(href);
   const name = url?.pathname.replace(/^\/|\/$/g, '');
   return url?.origin === DEVPOST && name && usernamePattern.test(name) ? name : null;
+}
+
+const GALLERY_LIMIT = 6;
+const imageHosts = /(^|\.)cloudfront\.net$|(^|\.)devpost\.com$|(^|\.)amazonaws\.com$/i;
+
+function galleryUrl(href?: string | null) {
+  if (!href) return null;
+  try {
+    const url = new URL(href, 'https://devpost.com');
+    if (url.protocol === 'http:' && !href.startsWith('//')) return null;
+    url.protocol = 'https:';
+    return imageHosts.test(url.hostname) && !/placeholder/i.test(url.pathname) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function youtubeUrl(src?: string | null) {
+  const id = src?.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{6,20})/)?.[1];
+  return id ? `https://www.youtube.com/watch?v=${id}` : null;
 }
 
 export interface ProjectLink {
@@ -171,6 +191,18 @@ export function parseProject(html: string, link: ProjectLink): Project {
   const created = parseDate(data?.dateCreated);
   const likes = parseCount($('.like-counts, [data-count="like"], .like-count').first().text())
     ?? link.likes ?? ($('.like-counts').length ? 0 : null);
+  const gallery: GalleryImage[] = [];
+  const seen = new Set<string>();
+  $('#gallery li').each((_, el) => {
+    if (gallery.length >= GALLERY_LIMIT) return;
+    const item = $(el);
+    const img = item.find('img').first();
+    const thumbnail = galleryUrl(img.attr('src') ?? img.attr('data-src'));
+    if (!thumbnail || seen.has(thumbnail)) return;
+    seen.add(thumbnail);
+    gallery.push({ thumbnail, full: galleryUrl(item.find('a[data-lightbox], a').first().attr('href')) ?? thumbnail, alt: clean(img.attr('alt')) });
+  });
+  const videoUrl = youtubeUrl($('#gallery iframe').first().attr('src'));
   return {
     slug: link.slug,
     title,
@@ -184,6 +216,8 @@ export function parseProject(html: string, link: ProjectLink): Project {
     teamSize: members.size || null,
     submittedAt: submission ?? published ?? created,
     dateSource: submission ? 'submission' : published ? 'publication' : created ? 'creation' : null,
+    gallery,
+    videoUrl,
   };
 }
 

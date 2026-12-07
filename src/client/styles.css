@@ -361,6 +361,18 @@ input::placeholder { color: #aaa7bc; opacity: 1; }
   border-color: #f9dca18c;
   background: #f5c4821c;
 }
+.project-star[aria-pressed='true'] { z-index: 1; }
+.project-star[aria-pressed='true'] span {
+  position: relative;
+  border-color: #fde7b8d9;
+  background: radial-gradient(circle, #fff6dc 0 22%, #f9d99a99 34%, #f5c48233 58%, transparent 72%);
+  box-shadow: 0 0 14px 4px #f9d99a73, 0 0 34px 10px #f5c48238;
+  animation: star-selected 2.4s ease-in-out infinite;
+}
+@keyframes star-selected {
+  0%, 100% { box-shadow: 0 0 14px 4px #f9d99a73, 0 0 34px 10px #f5c48238; }
+  50% { box-shadow: 0 0 20px 7px #f9d99a99, 0 0 46px 16px #f5c48252; }
+}
 .project-star:focus-visible { z-index: 2; }
 .map-empty {
   position: absolute;
@@ -437,6 +449,39 @@ input::placeholder { color: #aaa7bc; opacity: 1; }
 .stat dt { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
 .stat dd { margin-top: 5px; color: var(--gold); font: 600 clamp(2.5rem, 5vw, 4.5rem)/.95 var(--display); overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
 .stat dd small { display: block; margin-top: 8px; color: var(--muted); font: 400 .83rem/1.4 'Roboto', sans-serif; }
+.star-gallery { margin: 14px 0 4px; }
+.star-gallery ul {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 2px 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.star-gallery li { flex: 0 0 auto; scroll-snap-align: start; }
+.star-gallery li a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid #f9dca133;
+  border-radius: 8px;
+  background: #ffffff0a;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+.star-gallery li a:hover, .star-gallery li a:focus-visible { border-color: #f9dca1b3; transform: translateY(-2px); }
+.star-gallery img { display: block; width: 168px; height: 105px; object-fit: cover; }
+.star-video {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--gold);
+  font-size: .85rem;
+  letter-spacing: .04em;
+}
+.star-video span { font-size: .7rem; }
+@media (max-width: 640px) { .star-gallery img { width: 136px; height: 85px; } }
 .tag-list {
   display: flex;
   flex-wrap: wrap;

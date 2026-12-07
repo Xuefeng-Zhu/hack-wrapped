@@ -36,6 +36,14 @@ describe('Devpost parser', () => {
       hackathons: [{ name: 'PayPal AI Hackathon', endsAt: '2026-11-12T15:00:00-05:00', submittedAt: null }],
     });
     expect(merged.builtWith).toContain('paypal-server-sdk');
+    expect(merged.videoUrl).toBe('https://www.youtube.com/watch?v=GNiuuLHwJGw');
+    expect(merged.gallery?.length).toBeGreaterThan(0);
+    expect(merged.gallery?.length).toBeLessThanOrEqual(6);
+    expect(merged.gallery?.[0]).toEqual({
+      thumbnail: 'https://d112y698adiu2z.cloudfront.net/photos/production/software_photos/005/868/391/datas/gallery.jpg',
+      full: 'https://d112y698adiu2z.cloudfront.net/photos/production/software_photos/005/868/391/datas/original.jpg',
+      alt: 'DayCloser – screenshot 1',
+    });
     expect(parseChallengeSchedule(fixture('challenge-paypal.html'))).toEqual({
       startsAt: '2026-10-01T12:15:00.000-04:00', endsAt: '2026-11-12T15:00:00.000-05:00',
     });
