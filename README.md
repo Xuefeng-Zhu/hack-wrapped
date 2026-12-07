@@ -55,3 +55,11 @@ Netlify Database provisioned successfully. The manual draft did not get a databa
 The draft requires a Netlify team login. An anonymous request returned HTTP 401 before the app loaded, so the hosted wrap, cache, image endpoints, and screenshots are pending. The local test suite passed all 13 tests, including cache behavior and both PNG dimensions.
 
 The team and site have AI features enabled, and Netlify lists `gpt-4.1-mini` as supported. Netlify documents a published production deploy as a prerequisite for AI Gateway activation on a new site. This site has only the draft. The hosted function's `ai.source` is unverified. [Netlify AI Gateway overview](https://docs.netlify.com/build/ai-gateway/overview/)
+
+## Draft test (Dec 7)
+
+Built `57a5b5a` and verified both migrations on the draft database, including `20261207184000_add_ai_copy_attempts`. The initial draft returned HTTP 500 for wrap generation. A replacement draft with an explicit draft database connection still returned HTTP 500 for Xuefeng-Zhu in 0.317 s. [Replacement draft](https://6b170163e43b0121a81dd900--hack-wrapped.netlify.app/)
+
+The single copy request used the saved Xuefeng-Zhu wrap from the draft branch and returned HTTP 500 in 0.227 s. Both draft databases retained `fallback` with no recorded AI attempt or error. The saved wrap and both PNG endpoints also returned HTTP 500, so there are no draft screenshots. Netlify denied access to the function logs.
+
+Site SSO was restored for all contexts, and an anonymous request returned HTTP 401. Netlify continued to report account SSO as off after the restore attempts. The published deploy ID stayed the same. All 24 local tests passed.
