@@ -1,3 +1,4 @@
+import { sparkle } from '../CelestialMarks.tsx';
 import { skyDots, starPoints } from '../constellation.ts';
 
 const dots = skyDots(265, 1000, 690);
@@ -15,7 +16,7 @@ export function Star({ className }: { className?: string }) {
 
 export function Spark({ className }: { className?: string }) {
   return <svg aria-hidden="true" className={className} viewBox="0 0 24 24">
-    <path d="M12 0c.9 7.3 4.7 11.1 12 12-7.3.9-11.1 4.7-12 12C11.1 16.7 7.3 12.9 0 12 7.3 11.1 11.1 7.3 12 0Z" fill="currentColor" />
+    <path d={sparkle} fill="currentColor" />
   </svg>;
 }
 
@@ -54,23 +55,5 @@ export function PreviewSky({ loading = false }: { loading?: boolean }) {
         ))}
       </svg>
     </div>
-  );
-}
-
-export function ArchetypeSeal() {
-  return (
-    <svg className="archetype-seal" viewBox="0 0 142 142" fill="none" aria-hidden="true">
-      <g stroke="currentColor">
-        <circle cx="71" cy="71" r="54" opacity=".36" />
-        <circle cx="71" cy="71" r="47" opacity=".65" strokeDasharray="1.3 5" />
-        <circle cx="71" cy="71" r="38" opacity=".32" />
-        <path d="M71 9 133 71 71 133 9 71Z" opacity=".46" />
-        <ellipse cx="71" cy="71" rx="68" ry="28" transform="rotate(-36 71 71)" opacity=".56" />
-        <path d="M71 33v76M33 71h76" opacity=".3" />
-      </g>
-      <path d="M71 43c2 17 11 26 28 28-17 2-26 11-28 28-2-17-11-26-28-28 17-2 26-11 28-28Z" fill="currentColor" />
-      <path d="M71 59 83 71 71 83 59 71Z" fill="#322947" />
-      <circle cx="24" cy="101" r="3" fill="currentColor" /><circle cx="118" cy="41" r="3" fill="currentColor" />
-    </svg>
   );
 }

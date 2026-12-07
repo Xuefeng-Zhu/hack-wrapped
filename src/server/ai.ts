@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
+import { plural } from '../wrap-stats.ts';
 import type { WrapData } from './stats.ts';
 
 const line = z.string().min(1).max(240);
@@ -33,7 +34,7 @@ function deterministicCopy({ projects, stats }: WrapData): Copy {
           : 'A ship in your public Devpost portfolio.',
     })),
     yearInOneSentence: count
-      ? `You shipped ${count} ${count === 1 ? 'project' : 'projects'} with ${stats.hackathonCount} hackathons on the record.`
+      ? `You shipped ${plural(count, 'project')} with ${plural(stats.hackathonCount, 'hackathon')} on the record.`
       : 'Your public Devpost record was quiet this year.',
     chapters: count
       ? ['The First Ship', topTag ? `Building with ${topTag}`.slice(0, 80) : 'In the Workshop', 'The Last Ship']

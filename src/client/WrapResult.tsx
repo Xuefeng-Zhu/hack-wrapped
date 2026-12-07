@@ -1,21 +1,22 @@
 import { useEffect, useRef } from 'react';
+import { ArchetypeSeal } from '../CelestialMarks.tsx';
+import { plural } from '../wrap-stats.ts';
 import type { WrapResultData } from './api.ts';
 import { ConstellationMap, projectUrl, shipDate } from './ConstellationMap.tsx';
 import { ShareSection } from './ShareSection.tsx';
-import { ArchetypeSeal, SkyField, Spark, Star } from './Sky.tsx';
+import { SkyField, Spark, Star } from './Sky.tsx';
 
 const month = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
 const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 });
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function statsInOrder(stats: WrapResultData['stats']) {
   const { solo, team, unknown, soloShare } = stats.soloVsTeam;
   return [
-    { label: 'Projects shipped', value: stats.projectCount },
-    { label: 'Hackathons', value: stats.hackathonCount },
-    { label: 'Prizes won', value: stats.prizeCount, detail: `Across ${plural(stats.winningProjects, 'project')}` },
+    { label: stats.projectCount === 1 ? 'Project shipped' : 'Projects shipped', value: stats.projectCount },
+    { label: stats.hackathonCount === 1 ? 'Hackathon' : 'Hackathons', value: stats.hackathonCount },
+    { label: stats.prizeCount === 1 ? 'Trophy won' : 'Trophies won', value: stats.prizeCount, detail: `Across ${plural(stats.winningProjects, 'project')}` },
     { label: 'Solo share', value: soloShare === null ? '—' : percent.format(soloShare), detail:
-      soloShare === null ? 'No recorded team sizes' : `${solo} solo · ${team} team${unknown ? ` · ${unknown} unknown` : ''}` },
+      soloShare === null ? 'No recorded team sizes' : `${solo} solo · ${team} on a team${unknown ? ` · ${unknown} unknown` : ''}` },
     { label: 'Busiest month', value: stats.busiestMonth ? month.format(new Date(`${stats.busiestMonth.month}-01T00:00:00Z`)) : '—',
       detail: stats.busiestMonth ? plural(stats.busiestMonth.count, 'project') : undefined },
     { label: 'Longest streak', value: stats.longestStreakWeeks, detail: stats.longestStreakWeeks === 1 ? 'week' : 'consecutive weeks' },
@@ -37,23 +38,23 @@ export function WrapResult({ wrap }: { wrap: WrapResultData }) {
   return (
     <main id="main" className="results" tabIndex={-1}>
       <section className="result-hero" aria-labelledby="result-title">
-        <div className="result-sky" aria-hidden="true"><SkyField /></div>
-        <div className="result-intro">
-          <div>
-            <p className="eyebrow"><Spark /> @{profile.username}</p>
-            <h1 id="result-title" ref={title} tabIndex={-1}>Your {stats.year} Sky</h1>
-            <p className="result-name">{profile.name || profile.username}’s Devpost year in review</p>
-          </div>
-          <div className="archetype">
-            <ArchetypeSeal />
+        <ConstellationMap projects={projects} stats={stats} ai={ai} intro={
+          <div className="result-intro">
             <div>
-              <p className="eyebrow">Your archetype</p>
-              <h2>{ai.archetype.name}</h2>
-              <p>{ai.archetype.description}</p>
+              <p className="eyebrow"><Spark /> @{profile.username}</p>
+              <h1 id="result-title" ref={title} tabIndex={-1}>Your {stats.year} Sky</h1>
+              <p className="result-name">{profile.name || profile.username}’s Devpost year in review</p>
+            </div>
+            <div className="archetype">
+              <ArchetypeSeal name={ai.archetype.name} size={96} className="archetype-seal" />
+              <div>
+                <p className="eyebrow">Your archetype</p>
+                <h2>{ai.archetype.name}</h2>
+                <p>{ai.archetype.description}</p>
+              </div>
             </div>
           </div>
-        </div>
-        <ConstellationMap projects={projects} stats={stats} ai={ai} />
+        } />
       </section>
 
       <section className="story-section numbers" aria-labelledby="numbers-heading">

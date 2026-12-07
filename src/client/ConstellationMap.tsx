@@ -1,8 +1,10 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { KeyboardEvent } from 'react';
-import { constellation, monthPosition, MONTHS } from '../constellation.ts';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { constellation, MONTHS } from '../constellation.ts';
+import { ConstellationArtwork } from '../ConstellationArtwork.tsx';
+import { CosmicSky } from '../CosmicSky.tsx';
+import { skyStats } from '../wrap-stats.ts';
 import type { WrapResultData } from './api.ts';
-import { SkyField, Star } from './Sky.tsx';
 
 const mobile = window.matchMedia('(max-width: 680px)');
 function subscribe(listener: () => void) {
@@ -17,15 +19,28 @@ export function shipDate(date: string) {
 
 export const projectUrl = (slug: string) => `https://devpost.com/software/${encodeURIComponent(slug)}`;
 
-export function ConstellationMap({ projects, stats, ai }: Pick<WrapResultData, 'projects' | 'stats' | 'ai'>) {
+export function ConstellationMap({ projects, stats, ai, intro }: Pick<WrapResultData, 'projects' | 'stats' | 'ai'> & { intro: ReactNode }) {
   const vertical = useSyncExternalStore(subscribe, () => mobile.matches);
   const [selected, setSelected] = useState(0);
   const buttons = useRef(new Map<number, HTMLButtonElement>());
+  const map = useRef<HTMLDivElement>(null);
+  const [{ width, height }, setSize] = useState({ width: 1, height: 1 });
   const favorite = stats.mostLiked?.slug;
-  const nodes = useMemo(() => constellation({ projects, year: stats.year, favorite, vertical }),
-    [projects, stats.year, favorite, vertical]);
+
+  useEffect(() => {
+    const element = map.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      setSize({ width: Math.max(1, Math.floor(contentRect.width)), height: Math.max(1, Math.floor(contentRect.height)) });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const layout = useMemo(() => constellation({ projects, year: stats.year, favorite, width, height, vertical }),
+    [projects, stats.year, favorite, width, height, vertical]);
+  const nodes = layout.stars;
   const active = nodes[selected];
-  const points = nodes.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
   const superlative = ai.superlatives.find(item => item.slug === active?.project.slug)?.line;
   const events = active?.project.hackathons.filter(event => !event.submittedAt || Number(event.submittedAt.slice(0, 4)) === stats.year);
   const teamSize = active?.project.teamSize;
@@ -47,41 +62,41 @@ export function ConstellationMap({ projects, stats, ai }: Pick<WrapResultData, '
   }
 
   return (
-    <figure className="constellation" aria-labelledby="constellation-title">
-      <figcaption className="map-heading">
-        <h2 id="constellation-title">Your constellation</h2>
-        {nodes.length > 0 && <span>
-          Choose a star to explore<span className="sr-only" id="map-help">. Use the arrow keys to move between stars.</span>
-        </span>}
-      </figcaption>
-      <div className={`map ${vertical ? 'map--vertical' : ''}`}>
-        <SkyField />
-        <svg className="map-lines" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-          {MONTHS.map((month, index) => {
-            const position = monthPosition(index);
-            return <line key={month} x1={vertical ? 0 : position} x2={vertical ? 100 : position}
-              y1={vertical ? position : 0} y2={vertical ? position : 100} vectorEffect="non-scaling-stroke" />;
-          })}
-          <polyline points={points} fill="none" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="map-months" aria-hidden="true">
-          {MONTHS.map((month, index) => <span key={month} style={vertical ? { top: `${monthPosition(index)}%` } : { left: `${monthPosition(index)}%` }}>{month}</span>)}
+    <div className="constellation">
+      <div className="sky-stage">
+        <div className="result-sky">
+          <CosmicSky width={vertical ? 390 : 1440} height={vertical ? 850 : 716} vertical={vertical}
+            ridgeDepth={vertical ? .57 : 1} id="result-sky" />
         </div>
-        {nodes.map(({ project, x, y, dense, winner, favorite: liked, month }, index) => (
-          <button ref={element => { if (element) buttons.current.set(index, element); else buttons.current.delete(index); }}
-            key={project.slug} type="button"
-            className={`project-star${winner || liked ? ' project-star--bright' : ''}${dense ? ' project-star--dense' : ''}`}
-            style={{ left: `${x}%`, top: `${y}%` }}
-            aria-label={`${project.title}, ${MONTHS[month]}${winner ? ', prize winner' : ''}${liked ? ', most liked' : ''}`}
-            aria-pressed={selected === index} aria-controls="star-detail" aria-describedby="map-help" tabIndex={selected === index ? 0 : -1}
-            onClick={() => setSelected(index)} onKeyDown={move}>
-            <Star />
-            {selected === index && <span aria-hidden="true" className={`star-label ${x > 63 ? 'star-label--left' : ''}`}>
-              {project.title}
-            </span>}
-          </button>
-        ))}
-        {nodes.length === 0 && <p className="map-empty">No dated {stats.year} projects appeared in this Devpost portfolio.</p>}
+        <div className="sky-content">
+          {intro}
+          <figure aria-label="Your constellation" className="constellation-figure">
+            {nodes.length > 0 && <figcaption className="map-heading">
+              Choose a star to explore<span className="sr-only" id="map-help">. Use the arrow keys to move between stars.</span>
+            </figcaption>}
+            <div ref={map} className="map">
+              {width > 1 && <ConstellationArtwork layout={layout} width={width} height={height} id="result-stars" />}
+              {width > 1 && nodes.map(({ project, x, y, radius, winner, favorite: liked, month }, index) => {
+                const next = nodes[index + 1];
+                const previous = nodes[index - 1];
+                const distance = (point: typeof next | undefined) => point ? Math.hypot(x - point.x, y - point.y) : Infinity;
+                const size = Math.max(radius * 2 + 6, Math.min(44, distance(previous), distance(next)));
+                return (
+                  <button ref={element => { if (element) buttons.current.set(index, element); else buttons.current.delete(index); }}
+                    key={project.slug} type="button" className="project-star"
+                    style={{ left: x, top: y, width: size, height: size }}
+                    aria-label={`${project.title}, ${MONTHS[month]}${winner ? ', prize winner' : ''}${liked ? ', most liked' : ''}`}
+                    aria-pressed={selected === index} aria-controls="star-detail" aria-describedby="map-help" tabIndex={selected === index ? 0 : -1}
+                    onClick={() => setSelected(index)} onKeyDown={move}>
+                    <span aria-hidden="true" style={{ width: radius * 2 + 10, height: radius * 2 + 10 }} />
+                  </button>
+                );
+              })}
+              {nodes.length === 0 && <p className="map-empty">No dated {stats.year} projects appeared in this Devpost portfolio.</p>}
+            </div>
+          </figure>
+          <p className="sky-stats">{skyStats(stats)}</p>
+        </div>
       </div>
       {active && (
         <div className="star-detail" id="star-detail">
@@ -109,6 +124,6 @@ export function ConstellationMap({ projects, stats, ai }: Pick<WrapResultData, '
           </div>}
         </div>
       )}
-    </figure>
+    </div>
   );
 }
