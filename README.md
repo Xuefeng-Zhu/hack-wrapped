@@ -41,3 +41,15 @@ A generation already in progress returns `409`. Requests past the generation quo
 - **AI Gateway.** The OpenAI SDK uses Netlify’s SDK-ready `OPENAI_BASE_URL` and `OPENAI_API_KEY`. It calls `chat.completions.parse()` with `gpt-4.1-mini`, `zodResponseFormat()`, and SDK retries disabled. The app validates the output and verifies that every requested project slug appears once. Gateway errors, refusals, and invalid output use deterministic copy. [Netlify AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/) · [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat)
 
 Network blocks or markup changes can interrupt live generation. The 40-project cap can undercount either year on large portfolios. The quotas bound generation attempts, while Function time, database use, AI tokens, and traffic draw from the shared credit balance. [Netlify credit usage](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/)
+
+## First hosted draft
+
+On December 7, 2026, `netlify deploy --no-build` uploaded one draft to `hack-wrapped` in the `netlify-hacker` team. The site ID is `3bad73f9-4378-4ecd-bf32-6a8af13ddf32`. [Draft URL](https://6b16d1a9dce4026a6283318c--hack-wrapped.netlify.app/) · [Deploy log](https://app.netlify.com/projects/hack-wrapped/deploys/6b16d1a9dce4026a6283318c)
+
+The offline Netlify build failed in database setup, and the networked Netlify build received HTTP 403 from the extensions service. `npm run build` produced `dist/`, and the CLI bundled the function during upload. The upload included the SQL migration in Netlify's migration artifact directory.
+
+Netlify Database provisioned successfully. The manual draft did not get a database branch automatically, so the database API created a branch keyed by the draft's deploy ID. The `20261207083000_create_wraps` SQL ran in a transaction on that branch. A direct query verified all six tables and the generation gate row. The hosted function's connection to that branch still needs verification.
+
+The draft requires a Netlify team login. An anonymous request returned HTTP 401 before the app loaded, so the hosted wrap, cache, image endpoints, and screenshots are pending. The local test suite passed all 13 tests, including cache behavior and both PNG dimensions.
+
+The team and site have AI features enabled, and Netlify lists `gpt-4.1-mini` as supported. Netlify documents a published production deploy as a prerequisite for AI Gateway activation on a new site. This site has only the draft. The hosted function's `ai.source` is unverified. [Netlify AI Gateway overview](https://docs.netlify.com/build/ai-gateway/overview/)
