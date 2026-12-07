@@ -50,11 +50,11 @@ it('makes structured Gateway calls and reports why it falls back', async () => {
     const generate = createCopyGenerator(env);
     if (!generate) throw new Error('Local Gateway configuration is missing.');
     expect(await generate(data)).toEqual({ kind: 'generated', ai: { ...copy, source: 'gateway' } });
-    expect(await generate(data)).toEqual({ kind: 'failed', error: { errorType: 'SlugMismatchError', status: null, elapsedMs: expect.any(Number) } });
-    expect(await generate(data)).toEqual({ kind: 'failed', error: { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number) } });
+    expect(await generate(data)).toEqual({ kind: 'failed', error: { errorType: 'SlugMismatchError', status: null, elapsedMs: expect.any(Number), message: expect.any(String) } });
+    expect(await generate(data)).toEqual({ kind: 'failed', error: { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number), message: expect.any(String) } });
     expect(warn.mock.calls).toEqual([
-      ['AI Gateway copy fell back to deterministic text', { errorType: 'SlugMismatchError', status: null, elapsedMs: expect.any(Number) }],
-      ['AI Gateway copy fell back to deterministic text', { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number) }],
+      ['AI Gateway copy fell back to deterministic text', { errorType: 'SlugMismatchError', status: null, elapsedMs: expect.any(Number), message: expect.any(String) }],
+      ['AI Gateway copy fell back to deterministic text', { errorType: 'RateLimitError', status: 429, elapsedMs: expect.any(Number), message: expect.any(String) }],
     ]);
     expect(paths).toEqual(Array(3).fill('/v1/chat/completions'));
     expect(requests).toHaveLength(3);
