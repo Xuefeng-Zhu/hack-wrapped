@@ -81,10 +81,10 @@ export function wrapRepository(db: Database, settings: {
       await db.query('DELETE FROM generation_leases WHERE username = $1 AND token = $2', [username, token]);
     },
 
-    async savedId(username: string, hash: string) {
-      const { rows } = await db.query<{ id: string }>(
-        'SELECT id FROM wraps WHERE username = $1 AND data_hash = $2', [username, hash]);
-      return rows[0]?.id ?? null;
+    async savedCopySource(username: string, hash: string) {
+      const { rows } = await db.query<{ source: WrapCopy['source'] }>(
+        "SELECT ai->>'source' AS source FROM wraps WHERE username = $1 AND data_hash = $2", [username, hash]);
+      return rows[0]?.source ?? null;
     },
 
     async save(input: {
@@ -110,9 +110,11 @@ export function wrapRepository(db: Database, settings: {
           SELECT $1, item->>'slug', item FROM jsonb_array_elements($2::jsonb) AS entries(item)
         `, [username, JSON.stringify(data.projects)]);
 
-        const refreshed = await tx.query<{ id: string }>(
-          'UPDATE wraps SET checked_at = $3 WHERE username = $1 AND data_hash = $2 RETURNING id',
-          [username, hash, now]);
+        const refreshed = await tx.query<{ id: string }>(`
+          UPDATE wraps SET checked_at = $3,
+            ai = CASE WHEN ai->>'source' = 'fallback' THEN COALESCE($4::jsonb, ai) ELSE ai END
+          WHERE username = $1 AND data_hash = $2 RETURNING id
+        `, [username, hash, now, ai?.source === 'gateway' ? JSON.stringify(ai) : null]);
         let id = refreshed.rows[0]?.id;
         if (!id) {
           if (!ai) throw new Error('A new wrap requires generated or deterministic copy.');

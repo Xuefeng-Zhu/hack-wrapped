@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createCopyGenerator } from '../src/server/ai.ts';
+import { createCopyGenerator, type GenerateCopy } from '../src/server/ai.ts';
 import { openLocalDatabase } from '../src/server/db/local.ts';
 import { wrapRepository } from '../src/server/db/wraps.ts';
 import { handleWrapRequest } from '../src/server/http.ts';
@@ -45,6 +45,33 @@ describe('wrap cache and quota on PGlite', () => {
     expect((await service.get(updated.id))?.projects[0].likes).toBe(3);
     const stored = await database.query<{ count: number }>("SELECT count(*)::int FROM projects WHERE username = 'cacheuser'");
     expect(stored.rows[0].count).toBe(1);
+  });
+
+  it('retries Gateway fallback after expiration and keeps the share ID when Gateway copy recovers', async () => {
+    const { service, generateCopy, advance } = setup();
+    const deterministic = createCopyGenerator({});
+    const fallback: GenerateCopy = async data => ({ ...await deterministic(data), source: 'fallback' });
+    generateCopy.mockImplementationOnce(fallback).mockImplementationOnce(fallback);
+    const first = await service.generate('GatewayUser', 'gateway-ip');
+    expect(await service.generate('gatewayuser', 'gateway-ip')).toEqual(first);
+    expect(generateCopy).toHaveBeenCalledTimes(1);
+
+    advance(day);
+    expect(await service.generate('gatewayuser', 'gateway-ip')).toEqual(first);
+    expect((await service.get(first.id))?.ai.source).toBe('fallback');
+
+    advance(day);
+    generateCopy.mockImplementationOnce(async data => ({
+      ...await deterministic(data), source: 'gateway', yearInOneSentence: 'Recovered Gateway copy.',
+    }));
+    expect(await service.generate('gatewayuser', 'gateway-ip')).toEqual(first);
+    expect((await service.get(first.id))?.ai).toMatchObject({
+      source: 'gateway', yearInOneSentence: 'Recovered Gateway copy.',
+    });
+
+    advance(day);
+    expect(await service.generate('gatewayuser', 'gateway-ip')).toEqual(first);
+    expect(generateCopy).toHaveBeenCalledTimes(3);
   });
 
   it('serializes concurrent generations for the same username', async () => {

@@ -34,8 +34,8 @@ export function createWrapService({ repository, scrape, generateCopy, clock = ()
 
         const data = summarizePortfolio(portfolio);
         const hash = createHash('sha256').update(JSON.stringify(data)).digest('hex');
-        const existingId = await repository.savedId(username, hash);
-        const ai = existingId ? null : await generateCopy(data);
+        const savedSource = await repository.savedCopySource(username, hash);
+        const ai = !savedSource || savedSource === 'fallback' ? await generateCopy(data) : null;
         return { id: await repository.save({ username, token, hash, data, ai, now: clock() }) };
       } finally {
         await repository.release(username, token).catch(() => {
