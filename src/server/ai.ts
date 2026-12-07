@@ -15,6 +15,8 @@ const aiSchema = z.strictObject({
 type Copy = z.infer<typeof aiSchema>;
 export type WrapCopy = Copy & { source: 'gateway' | 'mock' | 'fallback' };
 type GatewayCopy = Copy & { source: 'gateway' };
+export class SlugMismatchError extends Error {}
+
 export type CopyError = { errorType: string; status: number | null; elapsedMs: number };
 export type CopyGeneration = { kind: 'generated'; ai: GatewayCopy } | { kind: 'failed'; error: CopyError };
 export type GenerateCopy = (data: WrapData) => Promise<CopyGeneration>;
@@ -78,11 +80,12 @@ export function createCopyGenerator(env = process.env): GenerateCopy | null {
       });
       const copy = aiSchema.parse(result.choices[0]?.message.parsed);
       const bySlug = new Map(copy.superlatives.map(item => [item.slug, item]));
-      const ordered = projects.map(project => bySlug.get(project.slug));
-      if (copy.superlatives.length !== projects.length || ordered.some(item => !item)) {
-        throw new Error('Unexpected project slugs in generated copy.');
-      }
-      return { kind: 'generated', ai: { ...copy, superlatives: ordered.filter(item => item !== undefined), source: 'gateway' } };
+      // Keep the lines whose slugs match a listed project, in project order. The model
+      // sometimes drops, renames, or duplicates a slug; one bad line should not
+      // throw away the whole generated copy.
+      const ordered = projects.map(project => bySlug.get(project.slug)).filter(item => item !== undefined);
+      if (ordered.length === 0) throw new SlugMismatchError('No generated superlative matched a listed project.');
+      return { kind: 'generated', ai: { ...copy, superlatives: ordered, source: 'gateway' } };
     } catch (error) {
       const details = {
         errorType: error instanceof Error ? error.constructor.name : 'UnknownError',
