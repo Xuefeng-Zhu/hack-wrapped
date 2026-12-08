@@ -658,3 +658,6 @@ input::placeholder { color: #aaa7bc; opacity: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .sky-twinkle { opacity: .35; }
 }
+
+.letter-more { margin: -12px 0 23px; padding: 4px 0; border: 0; background: none; color: var(--gold); font: 500 0.95rem 'Roboto', sans-serif; letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; opacity: 0.85; }
+.letter-more:hover, .letter-more:focus-visible { opacity: 1; }

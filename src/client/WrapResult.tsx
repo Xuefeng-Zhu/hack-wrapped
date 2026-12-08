@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArchetypeSeal } from '../CelestialMarks.tsx';
 import { countLabel, plural } from '../wrap-stats.ts';
 import type { WrapResultData } from './api.ts';
@@ -105,7 +105,7 @@ export function WrapResult({ wrap, copyUpdated }: { wrap: WrapResultData; copyUp
           <Spark className="section-spark" />
           <h2 id="letter-heading">A note on your {stats.year}.</h2>
           <p className="letter-greeting">Dear {profile.name || profile.username},</p>
-          <p className={`letter-quote${copyFade}`}>{ai.yearInOneSentence}</p>
+          <LetterQuote text={ai.yearInOneSentence} className={`letter-quote${copyFade}`} />
           <ol className={`letter-chapters${copyFade}`} aria-label="Chapters of your year">{ai.chapters.map((chapter, index) =>
             <li key={index}><span>{['I', 'II', 'III'][index]}</span>{chapter}</li>)}</ol>
           <p className={`letter-signoff${copyFade}`}>Hack Wrapped{ai.source === 'gateway' && ' · Written with AI'}</p>
@@ -114,5 +114,24 @@ export function WrapResult({ wrap, copyUpdated }: { wrap: WrapResultData; copyUp
 
       <ShareSection id={wrap.id} username={profile.username} copyVersion={ai.source} />
     </main>
+  );
+}
+
+const QUOTE_PREVIEW = 180;
+
+function LetterQuote({ text, className }: { text: string; className: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const long = text.length > QUOTE_PREVIEW;
+  const cut = text.lastIndexOf(' ', QUOTE_PREVIEW);
+  const preview = long ? `${text.slice(0, cut > 0 ? cut : QUOTE_PREVIEW).replace(/[\s,;:—-]+$/, '')}…` : text;
+  return (
+    <>
+      <p className={className}>{expanded || !long ? text : preview}</p>
+      {long && (
+        <button type="button" className="letter-more" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+          {expanded ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </>
   );
 }
