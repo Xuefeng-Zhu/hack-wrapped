@@ -1,5 +1,7 @@
 # Hack Wrapped 2026
 
+Live: https://hack-wrapped.netlify.app · Built for Netlify Unwrapped 2026, Week 2 (year in review), on Netlify Functions, Netlify Database and AI Gateway.
+
 Enter a public Devpost username to generate a 2026 year in review. The wrap plots each dated project in an interactive constellation, then walks through the stats and highlights. Share a saved wrap with its link, or download a social card or story poster.
 
 ## Run locally
@@ -44,30 +46,10 @@ A scrape already in progress returns `409`. Requests past either quota return `4
 
 Network blocks or markup changes can interrupt live generation. The 40-project cap can undercount either year on large portfolios. The quotas bound generation attempts, while Function time, database use, AI tokens, and traffic draw from the shared credit balance. [Netlify credit usage](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/)
 
-## First hosted draft
+## Deploying
 
-On December 7, 2026, `netlify deploy --no-build` uploaded one draft to `hack-wrapped` in the `netlify-hacker` team. The site ID is `3bad73f9-4378-4ecd-bf32-6a8af13ddf32`. [Draft URL](https://6b16d1a9dce4026a6283318c--hack-wrapped.netlify.app/) · [Deploy log](https://app.netlify.com/projects/hack-wrapped/deploys/6b16d1a9dce4026a6283318c)
+`npm run build`, then `netlify deploy --no-build --prod`. Netlify provisions the database and runs the migrations under `netlify/database/migrations` on deploy. AI Gateway becomes available after the site's first production deploy.
 
-The offline Netlify build failed in database setup, and the networked Netlify build received HTTP 403 from the extensions service. `npm run build` produced `dist/`, and the CLI bundled the function during upload. The upload included the SQL migration in Netlify's migration artifact directory.
+## License
 
-Netlify Database provisioned successfully. The manual draft did not get a database branch automatically, so the database API created a branch keyed by the draft's deploy ID. The `20261207083000_create_wraps` SQL ran in a transaction on that branch. A direct query verified all six tables and the generation gate row. The hosted function's connection to that branch still needs verification.
-
-The draft requires a Netlify team login. An anonymous request returned HTTP 401 before the app loaded, so the hosted wrap, cache, image endpoints, and screenshots are pending. The local test suite passed all 13 tests, including cache behavior and both PNG dimensions.
-
-The team and site have AI features enabled, and Netlify lists `gpt-6-luna` as supported. Netlify documents a published production deploy as a prerequisite for AI Gateway activation on a new site. This site has only the draft. The hosted function's `ai.source` is unverified. [Netlify AI Gateway overview](https://docs.netlify.com/build/ai-gateway/overview/)
-
-## Draft test (Dec 7)
-
-Built `57a5b5a` and verified both migrations on the draft database, including `20261207184000_add_ai_copy_attempts`. The initial draft returned HTTP 500 for wrap generation. A replacement draft with an explicit draft database connection still returned HTTP 500 for Xuefeng-Zhu in 0.317 s. [Replacement draft](https://6b170163e43b0121a81dd900--hack-wrapped.netlify.app/)
-
-The single copy request used the saved Xuefeng-Zhu wrap from the draft branch and returned HTTP 500 in 0.227 s. Both draft databases retained `fallback` with no recorded AI attempt or error. The saved wrap and both PNG endpoints also returned HTTP 500, so there are no draft screenshots. Netlify denied access to the function logs.
-
-Site SSO was restored for all contexts, and an anonymous request returned HTTP 401. Netlify continued to report account SSO as off after the restore attempts. The published deploy ID stayed the same. All 24 local tests passed.
-
-## Third prod deploy (Dec 7)
-
-Published `e1554d0` in one production deploy. All 24 tests passed, the build succeeded, and Netlify applied `20261207184000_add_ai_copy_attempts` to the production database. [Deploy log](https://app.netlify.com/projects/hack-wrapped/deploys/6b170602240df2af9231dcf4)
-
-The Xuefeng-Zhu wrap POST reused the saved wrap in 2.877 s with `aiStatus: pending`. The saved wrap had no recorded copy attempt and was eligible. The single copy POST returned fallback in 4.117 s and recorded `Error` with no HTTP status after 3.763 s. Both PNG downloads and the mobile results capture succeeded.
-
-Site SSO was restored for all contexts, and anonymous production access returned HTTP 401. Netlify still reported account SSO as off after the restore attempts.
+MIT
