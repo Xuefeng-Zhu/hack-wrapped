@@ -4,6 +4,16 @@ Live: https://hack-wrapped.netlify.app · Built for Netlify Unwrapped 2026, Week
 
 Enter a public Devpost username to generate a 2026 year in review. The wrap plots each dated project in an interactive constellation, then walks through the stats and highlights. Share a saved wrap with its link, or download a social card or story poster.
 
+## Screenshots
+
+![Your 2026 Sky: a constellation of every Devpost project, with an AI-written archetype](design/screens/readme-landing-desktop.png)
+
+![Results page for @Xuefeng-Zhu: 27 projects across 15 hackathons](design/screens/readme-results-desktop.png)
+
+| Share card (OG image) | On mobile |
+| --- | --- |
+| <img src="design/screens/readme-share-card.png" alt="1200x630 share card" width="560"> | <img src="design/screens/readme-results-mobile.png" alt="Results on a phone" width="240"> |
+
 ## Run locally
 
 Use Node 22.12 or later.
