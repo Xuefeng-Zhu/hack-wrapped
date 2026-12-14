@@ -6,7 +6,7 @@ Enter a public Devpost username to generate a 2026 year in review. The wrap plot
 
 ## Screenshots
 
-![Your 2026 Sky: a constellation of every Devpost project, with an AI-written archetype](design/screens/readme-landing-desktop.png)
+![Landing page: enter a Devpost username to reveal your sky](design/screens/readme-landing-desktop.png)
 
 ![Results page for @Xuefeng-Zhu: 27 projects across 15 hackathons](design/screens/readme-results-desktop.png)
 
